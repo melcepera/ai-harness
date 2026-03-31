@@ -30,7 +30,7 @@ cd ~/my-project
 harness install .
 ```
 
-**What you get:** CLAUDE.md (filled, no placeholders), constitution.md (Iron Laws + quality gates), settings.json (permissions + hooks), .mcp.json, skills, rules, hooks — synced to Claude, Cursor, Codex, Gemini, Aider.
+**What you get:** CLAUDE.md (filled, no placeholders), constitution.md (Iron Laws + quality gates), settings.json (permissions + hooks), .mcp.json (fetch + Context7 for API docs), skills, rules, hooks — synced to Claude, Cursor, Codex, Gemini, Aider.
 
 ## Tiers
 

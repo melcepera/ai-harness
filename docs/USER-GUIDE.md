@@ -18,7 +18,7 @@ That's it. Your project now has:
 - **CLAUDE.md** — filled with your project's stack, commands, and rules
 - **constitution.md** — non-negotiable principles (Iron Laws, quality gates)
 - **settings.json** — permissions, hooks, safety rules
-- **.mcp.json** — MCP server for web fetching
+- **.mcp.json** — MCP servers: web fetching + Context7 (live API docs, prevents hallucinated APIs)
 - **Skills** — `/commit`, `/test`, `/plan`, `/review`, and 17 more
 - **Hooks** — auto-protection against dangerous operations
 - **Rules** — language-specific coding standards
