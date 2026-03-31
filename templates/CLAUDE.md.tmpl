@@ -1,0 +1,51 @@
+# {{PROJECT_NAME}} — AI Guide
+
+> Map, not encyclopedia. Start here, follow pointers.
+
+## Stack
+
+- **Language:** {{LANGUAGE}}
+- **Framework:** {{FRAMEWORK}}
+- **Package Manager:** {{PKG_MANAGER}}
+- **Tests:** {{TEST_FRAMEWORK}}
+
+## Commands
+
+```bash
+{{BUILD_CMD_BLOCK}}
+{{TEST_CMD_BLOCK}}
+{{LINT_CMD_BLOCK}}
+{{TYPECHECK_CMD_BLOCK}}
+```
+
+## Skills
+
+```
+/commit     /test       /debug      /review
+/spec       /plan       /deploy     /docs
+/refactor   /audit      /consult    /orchestrate
+```
+
+## Quality Gates
+
+```
+G0:Triage  G4:Code  G5:Types  G6:Tests  G7:Docs  G8:Security
+```
+
+Details: [.ai/constitution.md](.ai/constitution.md)
+
+## Rules
+
+- Never commit secrets; never log PII; always validate input
+- No `any` types; handle all errors; follow existing patterns
+- No production code without a failing test first (Iron Law)
+- No completion claims without fresh verification evidence (Iron Law)
+
+## Key Files
+
+```
+.ai/config.yaml          — Universal config (source of truth)
+.ai/constitution.md      — Project principles (gates all work)
+.ai/skills/              — Skill definitions
+.claude/settings.json    — Permissions, hooks, model config
+```

@@ -12,6 +12,9 @@ HARNESS_VERSION="1.0.0"
 AFT_DIR="$HARNESS_DIR/upstream/ai-first-template"
 ECC_DIR="$HARNESS_DIR/upstream/everything-claude-code"
 RUFLO_DIR="$HARNESS_DIR/upstream/ruflo"
+SUPERPOWERS_DIR="$HARNESS_DIR/upstream/superpowers"
+BESTPRACTICE_DIR="$HARNESS_DIR/upstream/claude-code-best-practice"
+TEMPLATES_DIR="$HARNESS_DIR/templates"
 
 # Colors
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[0;33m'
@@ -90,14 +93,26 @@ cmd_install() {
   install_ai_config "$target_dir"
   ok ".ai/config.yaml created"
 
-  # Step 4: Copy tier files
-  info "Installing tier $tier files..."
-  install_tier "$tier" "$target_dir"
-
-  # Step 5: Generate CLAUDE.md
+  # Step 4: Generate from templates (NO placeholders!)
   info "Generating CLAUDE.md..."
   generate_claude_md "$target_dir"
-  ok "CLAUDE.md created"
+  ok "CLAUDE.md generated (placeholder-free)"
+
+  info "Generating constitution.md..."
+  generate_constitution "$target_dir"
+  ok "Constitution generated"
+
+  info "Generating settings.json..."
+  generate_settings "$target_dir"
+  ok "settings.json generated (permissions + hooks)"
+
+  info "Generating .mcp.json..."
+  generate_mcp "$target_dir"
+  ok ".mcp.json generated"
+
+  # Step 5: Copy tier files
+  info "Installing tier $tier files..."
+  install_tier "$tier" "$target_dir"
 
   # Step 6: Sync to all tools
   if [[ -f "$target_dir/scripts/sync-ai-configs.sh" ]]; then
@@ -308,69 +323,81 @@ copy_ecc_rules() {
   cp_dir_safe "$ECC_DIR/agents" "$target/.claude/agents"
 }
 
-# ── Generate CLAUDE.md ───────────────────────────────────────────
+# ── Fill template — replace all {{PLACEHOLDERS}} ────────────────
+fill_template() {
+  local tmpl="$1"
+  local output="$2"
+
+  # Don't overwrite existing files
+  [[ -f "$output" ]] && return 0
+  [[ ! -f "$tmpl" ]] && return 0
+
+  local build_block="" test_block="" lint_block="" typecheck_block=""
+  [[ -n "$DETECTED_BUILD_CMD" ]] && build_block="# Build
+$DETECTED_BUILD_CMD"
+  [[ -n "$DETECTED_TEST_CMD" ]] && test_block="# Test
+$DETECTED_TEST_CMD"
+  [[ -n "$DETECTED_LINT_CMD" ]] && lint_block="# Lint
+$DETECTED_LINT_CMD"
+  [[ -n "$DETECTED_TYPECHECK_CMD" ]] && typecheck_block="# Type check
+$DETECTED_TYPECHECK_CMD"
+
+  sed \
+    -e "s|{{PROJECT_NAME}}|${DETECTED_NAME}|g" \
+    -e "s|{{LANGUAGE}}|${DETECTED_LANG:-unknown}|g" \
+    -e "s|{{FRAMEWORK}}|${DETECTED_FRAMEWORK:-none}|g" \
+    -e "s|{{PKG_MANAGER}}|${DETECTED_PKG_MANAGER:-npm}|g" \
+    -e "s|{{TEST_FRAMEWORK}}|${DETECTED_TEST_FRAMEWORK:-none}|g" \
+    -e "s|{{DATABASE}}|${DETECTED_DB:-none}|g" \
+    -e "s|{{FILE_EXT}}|${DETECTED_FILE_EXT:-*}|g" \
+    -e "s|{{BUILD_CMD}}|${DETECTED_BUILD_CMD:-N/A}|g" \
+    -e "s|{{TEST_CMD}}|${DETECTED_TEST_CMD:-N/A}|g" \
+    -e "s|{{LINT_CMD}}|${DETECTED_LINT_CMD:-N/A}|g" \
+    -e "s|{{TYPECHECK_CMD}}|${DETECTED_TYPECHECK_CMD:-N/A}|g" \
+    "$tmpl" > "$output"
+
+  # Fill multi-line blocks (sed can't do multi-line, use perl or simple replace)
+  if command -v perl &>/dev/null; then
+    perl -pi -e "s|\\{\\{BUILD_CMD_BLOCK\\}\\}|${build_block}|g" "$output"
+    perl -pi -e "s|\\{\\{TEST_CMD_BLOCK\\}\\}|${test_block}|g" "$output"
+    perl -pi -e "s|\\{\\{LINT_CMD_BLOCK\\}\\}|${lint_block}|g" "$output"
+    perl -pi -e "s|\\{\\{TYPECHECK_CMD_BLOCK\\}\\}|${typecheck_block}|g" "$output"
+  fi
+}
+
+# ── Generate CLAUDE.md from template ─────────────────────────────
 generate_claude_md() {
   local target="$1"
-  # Don't overwrite existing CLAUDE.md
-  [[ -f "$target/CLAUDE.md" ]] && return 0
+  fill_template "$TEMPLATES_DIR/CLAUDE.md.tmpl" "$target/CLAUDE.md"
+}
 
-  local build_line=""
-  [[ -n "$DETECTED_BUILD_CMD" ]] && build_line="${DETECTED_BUILD_CMD}"
-  local test_line=""
-  [[ -n "$DETECTED_TEST_CMD" ]] && test_line="${DETECTED_TEST_CMD}"
-  local lint_line=""
-  [[ -n "$DETECTED_LINT_CMD" ]] && lint_line="${DETECTED_LINT_CMD}"
-  local typecheck_line=""
-  [[ -n "$DETECTED_TYPECHECK_CMD" ]] && typecheck_line="${DETECTED_TYPECHECK_CMD}"
+# ── Generate constitution.md ─────────────────────────────────────
+generate_constitution() {
+  local target="$1"
+  mkdir -p "$target/.ai"
+  fill_template "$TEMPLATES_DIR/constitution.md.tmpl" "$target/.ai/constitution.md"
+}
 
-  cat > "$target/CLAUDE.md" <<EOF
-# ${DETECTED_NAME} — AI Guide
+# ── Generate settings.json from template ─────────────────────────
+generate_settings() {
+  local target="$1"
+  mkdir -p "$target/.claude"
+  [[ -f "$target/.claude/settings.json" ]] && return 0
 
-> Map, not encyclopedia. Start here, follow pointers.
+  # Fill template
+  sed \
+    -e "s|{{PKG_MANAGER}}|${DETECTED_PKG_MANAGER:-npm}|g" \
+    -e "s|{{TEST_CMD}}|${DETECTED_TEST_CMD:-npm test}|g" \
+    -e "s|{{LINT_CMD}}|${DETECTED_LINT_CMD:-npm run lint}|g" \
+    -e "s|{{TYPECHECK_CMD}}|${DETECTED_TYPECHECK_CMD:-npx tsc --noEmit}|g" \
+    "$TEMPLATES_DIR/settings.json.tmpl" > "$target/.claude/settings.json"
+}
 
-## Stack
-
-- **Language:** ${DETECTED_LANG:-unknown}
-- **Framework:** ${DETECTED_FRAMEWORK:-none}
-- **Package Manager:** ${DETECTED_PKG_MANAGER:-none}
-- **Tests:** ${DETECTED_TEST_FRAMEWORK:-none}
-
-## Commands
-
-\`\`\`bash
-${build_line:+# Build
-$build_line
-}${test_line:+# Test
-$test_line
-}${lint_line:+# Lint
-$lint_line
-}${typecheck_line:+# Type check
-$typecheck_line
-}\`\`\`
-
-## Skills
-
-\`\`\`
-/commit     /test       /debug      /review
-/spec       /plan       /deploy     /docs
-/refactor   /audit      /consult    /orchestrate
-\`\`\`
-
-## Rules
-
-- Never commit secrets; never log PII; always validate input
-- No \`any\` types; handle all errors; follow existing patterns
-- Check docs/learning-log.md for known pitfalls before starting
-
-## Key Files
-
-\`\`\`
-.ai/config.yaml          — Universal config (source of truth)
-.ai/skills/              — Skill definitions
-.ai/rules/               — Quality and security rules
-docs/                    — Documentation
-\`\`\`
-EOF
+# ── Generate .mcp.json ───────────────────────────────────────────
+generate_mcp() {
+  local target="$1"
+  [[ -f "$target/.mcp.json" ]] && return 0
+  cp "$TEMPLATES_DIR/mcp.json.tmpl" "$target/.mcp.json"
 }
 
 # ── Write harness state ──────────────────────────────────────────

@@ -1,0 +1,77 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash({{PKG_MANAGER}} test:*)",
+      "Bash({{PKG_MANAGER}} run:*)",
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git branch:*)",
+      "Bash(git checkout:*)",
+      "Bash(git stash:*)",
+      "Bash(ls:*)",
+      "Bash(wc:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(mkdir:*)",
+      "Bash(chmod:*)",
+      "Bash({{TYPECHECK_CMD}})",
+      "Bash({{LINT_CMD}})",
+      "Bash({{TEST_CMD}})",
+      "Read",
+      "Glob",
+      "Grep",
+      "Write",
+      "Edit"
+    ],
+    "deny": [
+      "Bash(rm -rf /)",
+      "Bash(rm -rf ~)",
+      "Bash(git push --force)",
+      "Bash(git reset --hard)",
+      "Bash(git clean -fd)",
+      "Bash(curl:* | bash)",
+      "Bash(wget:* | bash)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "type": "command",
+        "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"pre:bash:block-dangerous\" \"$CLAUDE_PROJECT_DIR/hooks/pre-tool-use/block-dangerous-ops.sh\" \"minimal,standard,strict\"",
+        "timeout": 5000
+      },
+      {
+        "type": "command",
+        "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"pre:bash:block-no-verify\" \"$CLAUDE_PROJECT_DIR/hooks/pre-tool-use/block-no-verify.sh\" \"standard,strict\"",
+        "timeout": 5000
+      },
+      {
+        "type": "command",
+        "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"pre:bash:config-protection\" \"$CLAUDE_PROJECT_DIR/hooks/pre-tool-use/config-protection.sh\" \"standard,strict\"",
+        "timeout": 5000
+      }
+    ],
+    "PostToolUse": [
+      {
+        "type": "command",
+        "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"post:edit:typescript-check\" \"$CLAUDE_PROJECT_DIR/hooks/post-tool-use/typescript-check.sh\" \"standard,strict\"",
+        "timeout": 10000
+      },
+      {
+        "type": "command",
+        "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"post:bash:observe\" \"$CLAUDE_PROJECT_DIR/hooks/post-tool-use/observe.sh\" \"minimal,standard,strict\"",
+        "timeout": 5000
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"stop:session-persist\" \"$CLAUDE_PROJECT_DIR/hooks/stop/session-persist.sh\" \"minimal,standard,strict\"",
+        "timeout": 10000
+      }
+    ]
+  }
+}

@@ -1,0 +1,73 @@
+# Project Constitution
+
+> Non-negotiable principles that gate all AI operations in this project.
+> Inspired by [Spec Kit](https://github.com/github/spec-kit) constitution pattern.
+
+## Iron Laws (from [Superpowers](https://github.com/obra/superpowers))
+
+1. **NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST**
+   - If you wrote code before the test, delete it. No "reference," no "adapt." Delete means delete.
+   - Red → Green → Refactor. No exceptions.
+
+2. **NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION EVIDENCE**
+   - You cannot say "tests pass" without running them in the current message.
+   - Gate: identify → run → read output → verify → claim.
+
+## Stack
+
+- **Language:** {{LANGUAGE}}
+- **Framework:** {{FRAMEWORK}}
+- **Package Manager:** {{PKG_MANAGER}}
+- **Test Framework:** {{TEST_FRAMEWORK}}
+- **Database:** {{DATABASE}}
+
+## Commands
+
+```bash
+build:     {{BUILD_CMD}}
+test:      {{TEST_CMD}}
+lint:      {{LINT_CMD}}
+typecheck: {{TYPECHECK_CMD}}
+```
+
+## Quality Gates
+
+All gates must pass before commit. No exceptions.
+
+- G0: No file > 500 lines, string inputs bounded, no N+1
+- G4: Code follows existing patterns, no `any` types, errors handled
+- G5: Type check passes (if typed language)
+- G6: All tests pass, new code has tests
+- G7: Docs updated if public API changed
+- G8: No hardcoded secrets, dependencies audited
+
+## Security — Non-Negotiable
+
+- NEVER commit secrets, API keys, tokens, or passwords
+- NEVER log PII (emails, IPs, session tokens)
+- ALWAYS validate external input (forms, API params, file uploads)
+- ALWAYS use parameterized queries (no string concatenation in SQL)
+- Rotate any secret that touches a commit, even if reverted
+
+## Scale-Adaptive Planning (from [BMAD](https://github.com/bmad-code-org/BMAD-METHOD))
+
+| Task Size | Process |
+|-----------|---------|
+| Bug fix (<30 min) | debug → fix → test → commit |
+| Small feature (30min-2hr) | plan → implement → test → commit |
+| Medium feature (2-8hr) | spec → plan → implement → review → commit |
+| Large feature (>8hr) | constitution review → spec → plan → parallel impl → review → merge |
+
+## Architecture Decisions
+
+<!-- Add project-specific decisions here during onboarding -->
+- (To be filled during project setup)
+
+## Patterns to Follow
+
+- Single responsibility: one function does one thing
+- Max function length: 40 lines
+- Max file length: 500 lines
+- Max nesting depth: 3 levels (use early returns)
+- Extract when duplicated 3+ times, not before
+- Comment WHY, not WHAT
