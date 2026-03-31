@@ -7,3 +7,9 @@
 [submodule "upstream/ruflo"]
 	path = upstream/ruflo
 	url = /Users/melcepera/Downloads/ruflo-local
+[submodule "upstream/superpowers"]
+	path = upstream/superpowers
+	url = /Users/melcepera/Downloads/superpowers
+[submodule "upstream/claude-code-best-practice"]
+	path = upstream/claude-code-best-practice
+	url = /Users/melcepera/Downloads/claude-code-best-practice
