@@ -51,6 +51,21 @@ YOUR PROJECT after "harness install ."
 | **get-shit-done** (44K stars) | Wave execution, dependency-aware planning | `.ai/reference/get-shit-done/` |
 | **gstack** (55K stars) | Cross-model review, QA, ship, browser testing | `.ai/reference/gstack/` |
 | **claude-code-best-practice** | Settings guide, hooks docs, Boris tips | Shaped our templates (not copied) |
+| **awesome-claude-code** | Catalog of all Claude Code tools | Identifies gaps (agnix, parry, Dippy) |
+
+### Evaluated and skipped (no value for our system)
+
+| Repo | Why skipped |
+|------|------------|
+| **OpenViking** (ByteDance) | Context DB — different problem, no Claude integration |
+| **LightRAG** | RAG framework — not relevant to agent orchestration |
+| **ui-ux-pro-max-skill** | UI design only — not our domain |
+
+### Available for prompt testing
+
+| Tool | What it does |
+|------|-------------|
+| **promptfoo** (~/Downloads/promptfoo/) | LLM eval + red-team CLI. Run `npx promptfoo eval` to test our prompts |
 
 ### Why reference, not skills?
 
@@ -61,9 +76,20 @@ Instead, they live in `.ai/reference/`. Claude can read them for methodology (ho
 ## No conflicts guaranteed
 
 - **Skills:** Only 19 core skills in `.claude/skills/`. No duplicates.
-- **Hooks:** Only our 25 bash hooks, all wired in settings.json. No dead JS hooks.
+- **Hooks:** 26 bash hooks (25 original + TDD Guard), all wired in settings.json. No dead code.
 - **Settings:** Protected from ECC installer and sync overwrite.
 - **Reference:** In `.ai/reference/`, never touched by sync.
+- **Agents:** All have `memory: project` for persistent knowledge across sessions.
+- **Prompts:** Testable via promptfoo (`npx promptfoo eval`).
+
+## Known gaps (next improvements)
+
+| Gap | Tool to fill it | Status |
+|-----|----------------|--------|
+| Lint our own configs | agnix | Not yet integrated |
+| Prompt injection scanning | parry | Not yet integrated |
+| Smart auto-approve | Dippy | Not yet integrated |
+| Cost visualization | ccusage/ccflare | Not yet integrated |
 
 ## Updating
 

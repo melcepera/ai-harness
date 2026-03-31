@@ -92,6 +92,7 @@ These run automatically on every operation — you don't need to think about the
 | test-tamper-detect | `it.skip`, `.only` in test files |
 | test-reminder | Reminds to test after code changes |
 | suggest-compact | Suggests `/compact` at 50% context |
+| tdd-guard | Warns if source file has no corresponding test (strict profile) |
 
 ## Scale-adaptive planning
 
@@ -103,6 +104,21 @@ Not every task needs the full workflow:
 | Small change (30min-2hr) | `/plan` → code → `/test` → `/commit` |
 | Feature (2-8hr) | `/spec` → `/plan` → code → `/review` → `/commit` |
 | Large feature (>8hr) | consult `--panel` → `/spec` → orchestrate → `/review` → `/pr` |
+
+## Testing your prompts (promptfoo)
+
+```bash
+# Evaluate all role prompts against test cases
+npx promptfoo eval
+
+# View results in browser
+npx promptfoo view
+
+# Red-team prompts for security
+npx promptfoo redteam generate
+```
+
+Config: `promptfooconfig.yaml` at project root.
 
 ## What NOT to worry about
 

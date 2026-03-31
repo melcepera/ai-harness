@@ -112,6 +112,11 @@
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"post:all:observe\" \"$CLAUDE_PROJECT_DIR/hooks/post-tool-use/observe.sh\" \"standard,strict\"",
             "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"post:edit:tdd-guard\" \"$CLAUDE_PROJECT_DIR/hooks/post-tool-use/tdd-guard.sh\" \"strict\"",
+            "timeout": 5
           }
         ]
       }
