@@ -24,7 +24,7 @@ detect_project() {
 
   # --- Project name ---
   if [[ -f "$project_dir/package.json" ]]; then
-    DETECTED_NAME=$(grep -m1 '"name"' "$project_dir/package.json" 2>/dev/null | sed 's/.*: *"\(.*\)".*/\1/')
+    DETECTED_NAME=$(python3 -c "import json; print(json.load(open('$project_dir/package.json')).get('name',''))" 2>/dev/null || grep -m1 '"name"' "$project_dir/package.json" 2>/dev/null | sed 's/.*"name" *: *"\([^"]*\)".*/\1/')
   fi
   [[ -z "$DETECTED_NAME" ]] && DETECTED_NAME=$(basename "$project_dir")
 
