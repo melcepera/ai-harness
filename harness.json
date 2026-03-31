@@ -1,0 +1,23 @@
+{
+  "version": "1.0.0",
+  "name": "ai-harness",
+  "description": "Unified AI development harness — one command to rule them all",
+  "upstream": {
+    "ai-first-template": {
+      "path": "upstream/ai-first-template",
+      "provides": ["orchestrator", "quality-gates", "sync-engine", "hooks", "instincts", "skills-core"]
+    },
+    "everything-claude-code": {
+      "path": "upstream/everything-claude-code",
+      "provides": ["agents-32", "skills-135", "commands-60", "language-rules-14", "framework-rules"]
+    },
+    "ruflo": {
+      "path": "upstream/ruflo",
+      "provides": ["swarm", "vector-memory", "hive-mind", "mcp-tools", "agents-60"]
+    }
+  },
+  "defaults": {
+    "tier": "L2",
+    "profile": "auto"
+  }
+}

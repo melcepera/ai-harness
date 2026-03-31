@@ -1,0 +1,33 @@
+{
+  "profiles": {
+    "auto": {
+      "description": "Auto-detect from project scan",
+      "detect": true
+    },
+    "web": {
+      "description": "Web frontend (React, Vue, Svelte, etc.)",
+      "ecc_modules": ["lang:typescript", "framework:react"],
+      "skills_filter": ["component", "test", "review"]
+    },
+    "api": {
+      "description": "Backend API (Express, NestJS, FastAPI, etc.)",
+      "ecc_modules": ["lang:typescript", "database"],
+      "skills_filter": ["test", "debug", "deploy"]
+    },
+    "mobile": {
+      "description": "Mobile app (React Native, Flutter, Swift)",
+      "ecc_modules": ["lang:typescript", "framework:react-native"],
+      "skills_filter": ["component", "test"]
+    },
+    "data": {
+      "description": "Data science / ML (Python, Jupyter)",
+      "ecc_modules": ["lang:python"],
+      "skills_filter": ["test", "debug", "autoresearch"]
+    },
+    "fullstack": {
+      "description": "Full-stack app (frontend + backend + DB)",
+      "ecc_modules": ["lang:typescript", "framework:react", "database"],
+      "skills_filter": ["component", "test", "deploy", "debug"]
+    }
+  }
+}

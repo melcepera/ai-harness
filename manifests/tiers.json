@@ -1,0 +1,121 @@
+{
+  "tiers": {
+    "L1": {
+      "name": "Quick Start",
+      "description": "CLAUDE.md + .ai/config + sync to all tools",
+      "sources": {
+        "ai-first-template": [
+          ".ai/config.yaml",
+          ".ai/CONTRIBUTING.md",
+          "CLAUDE.md",
+          "GEMINI.md",
+          ".cursorrules",
+          ".env.example",
+          ".gitignore",
+          "scripts/sync-ai-configs.sh"
+        ]
+      }
+    },
+    "L2": {
+      "name": "Developer",
+      "description": "L1 + rules, language skills, hooks, quality gates",
+      "includes": "L1",
+      "sources": {
+        "ai-first-template": [
+          ".ai/rules/",
+          ".ai/skills/",
+          ".ai/contexts/",
+          ".ai/templates/",
+          ".claude/rules/",
+          ".claude/skills/",
+          ".claude/settings.json",
+          "hooks/",
+          "scripts/install.sh"
+        ],
+        "everything-claude-code": {
+          "installer": true,
+          "profile": "developer",
+          "target": "claude"
+        }
+      }
+    },
+    "L3": {
+      "name": "Orchestration",
+      "description": "L2 + bash orchestrator, multi-model routing, instincts",
+      "includes": "L2",
+      "sources": {
+        "ai-first-template": [
+          ".ai/orchestration/",
+          ".ai/instincts/",
+          ".ai/prompts/",
+          ".ai/hooks/",
+          "scripts/orchestrate.sh",
+          "scripts/lib/",
+          "scripts/collect-metrics.sh",
+          "scripts/extract-instincts.sh",
+          "scripts/evolve-instincts.sh",
+          "scripts/verify.sh",
+          "scripts/health.sh",
+          "scripts/consult-models.sh",
+          "scripts/agent-shield.sh",
+          ".claude/orchestration/"
+        ]
+      }
+    },
+    "L4": {
+      "name": "Full Harness",
+      "description": "L3 + all ECC agents, CI workflows, linters, full docs structure",
+      "includes": "L3",
+      "sources": {
+        "ai-first-template": [
+          ".ai/agents/",
+          ".ai/commands/",
+          ".ai/analytics/",
+          ".ai/integrations/",
+          ".ai/knowledge/",
+          ".ai/manifests/",
+          ".claude/agents/",
+          ".claude/commands/",
+          ".claude/analytics/",
+          ".claude/integrations/",
+          ".claude/knowledge/",
+          ".claude/templates/",
+          ".claude/prompts/",
+          "scripts/lint/",
+          "scripts/test-template.sh",
+          "scripts/test-orchestrate.sh",
+          "scripts/audit-query.sh",
+          "scripts/cost-report.sh",
+          "scripts/report.sh",
+          "docs/design-docs/",
+          "docs/runbooks/",
+          ".github/workflows/"
+        ],
+        "everything-claude-code": {
+          "installer": true,
+          "profile": "full",
+          "target": "claude"
+        }
+      }
+    },
+    "L5": {
+      "name": "Swarm",
+      "description": "L4 + Ruflo multi-agent orchestration, vector memory, MCP",
+      "includes": "L4",
+      "sources": {
+        "ruflo": [
+          ".claude/agents/",
+          ".claude/skills/",
+          ".claude/commands/",
+          ".claude/helpers/",
+          "AGENTS.md"
+        ]
+      },
+      "post_install": [
+        "npm install -g ruflo 2>/dev/null || npx ruflo@latest --version",
+        "claude mcp add ruflo -- npx -y ruflo@latest mcp start 2>/dev/null || true"
+      ]
+    }
+  },
+  "priority": ["ai-first-template", "everything-claude-code", "ruflo"]
+}

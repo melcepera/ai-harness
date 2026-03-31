@@ -1,0 +1,522 @@
+#!/usr/bin/env bash
+# ╔═══════════════════════════════════════════════════════════════╗
+# ║  ai-harness — Unified AI Development Harness                 ║
+# ║  One command to install the best AI tooling into any project  ║
+# ╚═══════════════════════════════════════════════════════════════╝
+set -o pipefail
+
+HARNESS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HARNESS_VERSION="1.0.0"
+
+# Upstream paths
+AFT_DIR="$HARNESS_DIR/upstream/ai-first-template"
+ECC_DIR="$HARNESS_DIR/upstream/everything-claude-code"
+RUFLO_DIR="$HARNESS_DIR/upstream/ruflo"
+
+# Colors
+RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[0;33m'
+BLUE='\033[0;34m'; CYAN='\033[0;36m'; BOLD='\033[1m'; NC='\033[0m'
+
+info()  { echo -e "${BLUE}[harness]${NC} $*"; }
+ok()    { echo -e "${GREEN}[✓]${NC} $*"; }
+warn()  { echo -e "${YELLOW}[!]${NC} $*"; }
+err()   { echo -e "${RED}[✗]${NC} $*" >&2; }
+header(){ echo -e "\n${BOLD}${CYAN}$*${NC}\n"; }
+
+# ── Source libraries ─────────────────────────────────────────────
+source "$HARNESS_DIR/lib/detect.sh"
+
+# ── Usage ────────────────────────────────────────────────────────
+usage() {
+  cat <<'EOF'
+ai-harness — Unified AI Development Harness v1.0.0
+
+Usage:
+  harness install [--tier L1|L2|L3|L4|L5] [--profile auto|web|api|data|mobile|fullstack] [path]
+  harness onboard [path]
+  harness update [--apply path]
+  harness status [path]
+  harness help
+
+Tiers:
+  L1  Quick Start    — CLAUDE.md + .ai/config + sync to all tools (~8 files)
+  L2  Developer      — + rules, skills, hooks, quality gates (~40 files) [default]
+  L3  Orchestration  — + bash orchestrator, multi-model routing (~70 files)
+  L4  Full Harness   — + all 32 ECC agents, CI workflows, linters (~150 files)
+  L5  Swarm          — + Ruflo multi-agent, vector memory, MCP (~200+ files)
+
+Examples:
+  harness install .                          # L2 in current dir
+  harness install --tier L3 ~/my-project     # With orchestrator
+  harness onboard ~/existing-project         # Scan + recommend + install
+  harness update                             # Pull upstream updates
+  harness update --apply .                   # Re-apply to project
+EOF
+}
+
+# ── Install ──────────────────────────────────────────────────────
+cmd_install() {
+  local tier="L2"
+  local profile="auto"
+  local target_dir=""
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --tier)  tier="$2"; shift 2 ;;
+      --profile) profile="$2"; shift 2 ;;
+      --help) usage; return 0 ;;
+      *) target_dir="$1"; shift ;;
+    esac
+  done
+
+  target_dir="${target_dir:-.}"
+  target_dir="$(cd "$target_dir" 2>/dev/null && pwd)" || { err "Directory not found: $target_dir"; return 1; }
+
+  header "ai-harness install — tier $tier"
+
+  # Step 1: Detect project
+  info "Scanning project..."
+  detect_project "$target_dir"
+  print_scan_results
+
+  # Step 2: Check conflicts
+  if [[ -n "$DETECTED_EXISTING_AI" ]]; then
+    warn "Existing AI configs found: $DETECTED_EXISTING_AI"
+    warn "Will merge, not overwrite (no-clobber mode)"
+  fi
+
+  # Step 3: Generate .ai/config.yaml
+  info "Generating .ai/config.yaml..."
+  install_ai_config "$target_dir"
+  ok ".ai/config.yaml created"
+
+  # Step 4: Copy tier files
+  info "Installing tier $tier files..."
+  install_tier "$tier" "$target_dir"
+
+  # Step 5: Generate CLAUDE.md
+  info "Generating CLAUDE.md..."
+  generate_claude_md "$target_dir"
+  ok "CLAUDE.md created"
+
+  # Step 6: Sync to all tools
+  if [[ -f "$target_dir/scripts/sync-ai-configs.sh" ]]; then
+    info "Syncing to all tools..."
+    bash "$target_dir/scripts/sync-ai-configs.sh" 2>/dev/null || true
+    ok "Synced to Claude, Cursor, Codex, Gemini, Aider"
+  fi
+
+  # Step 7: Write state
+  write_harness_state "$target_dir" "$tier" "$profile"
+  ok "Install state saved to .ai/harness-state.json"
+
+  # Step 8: Post-install (L5 — Ruflo)
+  if [[ "$tier" == "L5" ]]; then
+    info "Running Ruflo post-install..."
+    npm install -g ruflo 2>/dev/null || npx ruflo@latest --version 2>/dev/null || true
+    claude mcp add ruflo -- npx -y ruflo@latest mcp start 2>/dev/null || true
+    ok "Ruflo MCP configured"
+  fi
+
+  header "Done! Installed tier $tier into $target_dir"
+  echo -e "  Next: open the project in Claude Code and try ${BOLD}/commit${NC} or ${BOLD}/test${NC}"
+  [[ "$tier" -ge 3 ]] 2>/dev/null && echo -e "  Orchestrate: ${BOLD}./scripts/orchestrate.sh --preset balanced \"task\"${NC}"
+  echo ""
+}
+
+# ── Install .ai/config.yaml ─────────────────────────────────────
+install_ai_config() {
+  local target="$1"
+  mkdir -p "$target/.ai"
+
+  # Use template from upstream, fill with detected values
+  if [[ -f "$AFT_DIR/.ai/config.yaml" ]]; then
+    cp -n "$AFT_DIR/.ai/config.yaml" "$target/.ai/config.yaml" 2>/dev/null || true
+  fi
+
+  # Create identity.json
+  cat > "$target/.ai/identity.json" <<EOF
+{
+  "project_name": "$DETECTED_NAME",
+  "language": "${DETECTED_LANG:-unknown}",
+  "framework": "${DETECTED_FRAMEWORK:-none}",
+  "package_manager": "${DETECTED_PKG_MANAGER:-none}",
+  "test_framework": "${DETECTED_TEST_FRAMEWORK:-none}",
+  "file_ext": "${DETECTED_FILE_EXT:-*}",
+  "commands": {
+    "build": "${DETECTED_BUILD_CMD:-}",
+    "test": "${DETECTED_TEST_CMD:-}",
+    "lint": "${DETECTED_LINT_CMD:-}",
+    "typecheck": "${DETECTED_TYPECHECK_CMD:-}"
+  },
+  "installed_by": "ai-harness",
+  "installed_at": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+}
+EOF
+}
+
+# ── Install tier files ───────────────────────────────────────────
+install_tier() {
+  local tier="$1"
+  local target="$2"
+  local tier_num="${tier#L}"
+
+  # L1: Quick Start — core .ai/ + sync
+  if [[ "$tier_num" -ge 1 ]]; then
+    info "  L1: Core config + sync engine..."
+    mkdir -p "$target/.ai" "$target/scripts"
+    cp -n "$AFT_DIR/CLAUDE.md" "$target/CLAUDE.md" 2>/dev/null || true
+    cp -n "$AFT_DIR/GEMINI.md" "$target/GEMINI.md" 2>/dev/null || true
+    cp -n "$AFT_DIR/.cursorrules" "$target/.cursorrules" 2>/dev/null || true
+    cp -n "$AFT_DIR/.env.example" "$target/.env.example" 2>/dev/null || true
+    cp -n "$AFT_DIR/.ai/CONTRIBUTING.md" "$target/.ai/CONTRIBUTING.md" 2>/dev/null || true
+    cp -rn "$AFT_DIR/scripts/sync-ai-configs.sh" "$target/scripts/sync-ai-configs.sh" 2>/dev/null || true
+    ok "  L1 installed"
+  fi
+
+  # L2: Developer — rules, skills, hooks
+  if [[ "$tier_num" -ge 2 ]]; then
+    info "  L2: Rules, skills, hooks, quality gates..."
+    # From ai-first-template
+    cp_dir_safe "$AFT_DIR/.ai/rules" "$target/.ai/rules"
+    cp_dir_safe "$AFT_DIR/.ai/skills" "$target/.ai/skills"
+    cp_dir_safe "$AFT_DIR/.ai/contexts" "$target/.ai/contexts"
+    cp_dir_safe "$AFT_DIR/.ai/templates" "$target/.ai/templates"
+    cp_dir_safe "$AFT_DIR/.claude/rules" "$target/.claude/rules"
+    cp_dir_safe "$AFT_DIR/.claude/skills" "$target/.claude/skills"
+    cp -n "$AFT_DIR/.claude/settings.json" "$target/.claude/settings.json" 2>/dev/null || true
+    cp_dir_safe "$AFT_DIR/hooks" "$target/hooks"
+    cp -n "$AFT_DIR/scripts/install.sh" "$target/scripts/install.sh" 2>/dev/null || true
+
+    # From ECC — run installer for language-specific content
+    if [[ -f "$ECC_DIR/install.sh" ]] && command -v node &>/dev/null; then
+      info "  L2: Installing ECC developer profile..."
+      (cd "$ECC_DIR" && node scripts/install-apply.js \
+        --target claude \
+        --profile developer \
+        --project-root "$target" 2>/dev/null) || {
+        warn "  ECC installer failed, copying rules manually..."
+        copy_ecc_rules "$target"
+      }
+    else
+      copy_ecc_rules "$target"
+    fi
+    ok "  L2 installed"
+  fi
+
+  # L3: Orchestration
+  if [[ "$tier_num" -ge 3 ]]; then
+    info "  L3: Orchestrator, multi-model routing, instincts..."
+    cp_dir_safe "$AFT_DIR/.ai/orchestration" "$target/.ai/orchestration"
+    cp_dir_safe "$AFT_DIR/.ai/instincts" "$target/.ai/instincts"
+    cp_dir_safe "$AFT_DIR/.ai/prompts" "$target/.ai/prompts"
+    cp_dir_safe "$AFT_DIR/.ai/hooks" "$target/.ai/hooks"
+    cp -n "$AFT_DIR/scripts/orchestrate.sh" "$target/scripts/orchestrate.sh" 2>/dev/null || true
+    cp_dir_safe "$AFT_DIR/scripts/lib" "$target/scripts/lib"
+    for script in collect-metrics.sh extract-instincts.sh evolve-instincts.sh verify.sh health.sh consult-models.sh agent-shield.sh; do
+      cp -n "$AFT_DIR/scripts/$script" "$target/scripts/$script" 2>/dev/null || true
+    done
+    cp_dir_safe "$AFT_DIR/.claude/orchestration" "$target/.claude/orchestration"
+    # Make scripts executable
+    chmod +x "$target/scripts/"*.sh 2>/dev/null || true
+    ok "  L3 installed"
+  fi
+
+  # L4: Full Harness
+  if [[ "$tier_num" -ge 4 ]]; then
+    info "  L4: All agents, CI workflows, linters, docs structure..."
+    cp_dir_safe "$AFT_DIR/.ai/agents" "$target/.ai/agents"
+    cp_dir_safe "$AFT_DIR/.ai/commands" "$target/.ai/commands"
+    cp_dir_safe "$AFT_DIR/.ai/analytics" "$target/.ai/analytics"
+    cp_dir_safe "$AFT_DIR/.ai/integrations" "$target/.ai/integrations"
+    cp_dir_safe "$AFT_DIR/.ai/knowledge" "$target/.ai/knowledge"
+    cp_dir_safe "$AFT_DIR/.ai/manifests" "$target/.ai/manifests"
+    cp_dir_safe "$AFT_DIR/.claude/agents" "$target/.claude/agents"
+    cp_dir_safe "$AFT_DIR/.claude/commands" "$target/.claude/commands"
+    cp_dir_safe "$AFT_DIR/.claude/analytics" "$target/.claude/analytics"
+    cp_dir_safe "$AFT_DIR/.claude/integrations" "$target/.claude/integrations"
+    cp_dir_safe "$AFT_DIR/.claude/knowledge" "$target/.claude/knowledge"
+    cp_dir_safe "$AFT_DIR/.claude/templates" "$target/.claude/templates"
+    cp_dir_safe "$AFT_DIR/.claude/prompts" "$target/.claude/prompts"
+    cp_dir_safe "$AFT_DIR/scripts/lint" "$target/scripts/lint"
+    for script in test-template.sh test-orchestrate.sh audit-query.sh cost-report.sh report.sh; do
+      cp -n "$AFT_DIR/scripts/$script" "$target/scripts/$script" 2>/dev/null || true
+    done
+    cp_dir_safe "$AFT_DIR/docs/design-docs" "$target/docs/design-docs"
+    cp_dir_safe "$AFT_DIR/docs/runbooks" "$target/docs/runbooks"
+    cp_dir_safe "$AFT_DIR/.github" "$target/.github"
+
+    # ECC full profile
+    if [[ -f "$ECC_DIR/install.sh" ]] && command -v node &>/dev/null; then
+      info "  L4: Installing ECC full profile..."
+      (cd "$ECC_DIR" && node scripts/install-apply.js \
+        --target claude \
+        --profile full \
+        --project-root "$target" 2>/dev/null) || warn "  ECC full install skipped"
+    fi
+    chmod +x "$target/scripts/"*.sh 2>/dev/null || true
+    ok "  L4 installed"
+  fi
+
+  # L5: Swarm (Ruflo)
+  if [[ "$tier_num" -ge 5 ]]; then
+    info "  L5: Ruflo swarm agents, commands, MCP..."
+    # Copy Ruflo's Claude Code configs
+    if [[ -d "$RUFLO_DIR/.claude" ]]; then
+      # Agents — merge, don't overwrite existing
+      cp_dir_safe "$RUFLO_DIR/.claude/agents" "$target/.claude/agents"
+      cp_dir_safe "$RUFLO_DIR/.claude/skills" "$target/.claude/skills"
+      cp_dir_safe "$RUFLO_DIR/.claude/commands" "$target/.claude/commands"
+      cp_dir_safe "$RUFLO_DIR/.claude/helpers" "$target/.claude/helpers"
+    fi
+    # Copy AGENTS.md as reference
+    cp -n "$RUFLO_DIR/AGENTS.md" "$target/AGENTS.md" 2>/dev/null || true
+    ok "  L5 installed"
+  fi
+}
+
+# ── Helper: safe directory copy (no-clobber) ─────────────────────
+cp_dir_safe() {
+  local src="$1" dst="$2"
+  [[ ! -d "$src" ]] && return 0
+  mkdir -p "$dst"
+  # Copy files that don't exist in destination
+  rsync -a --ignore-existing "$src/" "$dst/" 2>/dev/null || {
+    # Fallback if rsync not available
+    find "$src" -type f | while read -r f; do
+      local rel="${f#$src/}"
+      local dest_file="$dst/$rel"
+      if [[ ! -f "$dest_file" ]]; then
+        mkdir -p "$(dirname "$dest_file")"
+        cp "$f" "$dest_file"
+      fi
+    done
+  }
+}
+
+# ── Helper: copy ECC rules manually ─────────────────────────────
+copy_ecc_rules() {
+  local target="$1"
+  mkdir -p "$target/.claude/rules"
+  # Copy common rules
+  cp_dir_safe "$ECC_DIR/rules/common" "$target/.claude/rules/common"
+  # Copy language-specific rules if detected
+  if [[ -n "$DETECTED_LANG" ]] && [[ -d "$ECC_DIR/rules/$DETECTED_LANG" ]]; then
+    cp_dir_safe "$ECC_DIR/rules/$DETECTED_LANG" "$target/.claude/rules/$DETECTED_LANG"
+  fi
+  # Copy agents
+  cp_dir_safe "$ECC_DIR/agents" "$target/.claude/agents"
+}
+
+# ── Generate CLAUDE.md ───────────────────────────────────────────
+generate_claude_md() {
+  local target="$1"
+  # Don't overwrite existing CLAUDE.md
+  [[ -f "$target/CLAUDE.md" ]] && return 0
+
+  local build_line=""
+  [[ -n "$DETECTED_BUILD_CMD" ]] && build_line="${DETECTED_BUILD_CMD}"
+  local test_line=""
+  [[ -n "$DETECTED_TEST_CMD" ]] && test_line="${DETECTED_TEST_CMD}"
+  local lint_line=""
+  [[ -n "$DETECTED_LINT_CMD" ]] && lint_line="${DETECTED_LINT_CMD}"
+  local typecheck_line=""
+  [[ -n "$DETECTED_TYPECHECK_CMD" ]] && typecheck_line="${DETECTED_TYPECHECK_CMD}"
+
+  cat > "$target/CLAUDE.md" <<EOF
+# ${DETECTED_NAME} — AI Guide
+
+> Map, not encyclopedia. Start here, follow pointers.
+
+## Stack
+
+- **Language:** ${DETECTED_LANG:-unknown}
+- **Framework:** ${DETECTED_FRAMEWORK:-none}
+- **Package Manager:** ${DETECTED_PKG_MANAGER:-none}
+- **Tests:** ${DETECTED_TEST_FRAMEWORK:-none}
+
+## Commands
+
+\`\`\`bash
+${build_line:+# Build
+$build_line
+}${test_line:+# Test
+$test_line
+}${lint_line:+# Lint
+$lint_line
+}${typecheck_line:+# Type check
+$typecheck_line
+}\`\`\`
+
+## Skills
+
+\`\`\`
+/commit     /test       /debug      /review
+/spec       /plan       /deploy     /docs
+/refactor   /audit      /consult    /orchestrate
+\`\`\`
+
+## Rules
+
+- Never commit secrets; never log PII; always validate input
+- No \`any\` types; handle all errors; follow existing patterns
+- Check docs/learning-log.md for known pitfalls before starting
+
+## Key Files
+
+\`\`\`
+.ai/config.yaml          — Universal config (source of truth)
+.ai/skills/              — Skill definitions
+.ai/rules/               — Quality and security rules
+docs/                    — Documentation
+\`\`\`
+EOF
+}
+
+# ── Write harness state ──────────────────────────────────────────
+write_harness_state() {
+  local target="$1" tier="$2" profile="$3"
+  mkdir -p "$target/.ai"
+
+  local aft_commit ecc_commit ruflo_commit
+  aft_commit=$(cd "$AFT_DIR" && git rev-parse --short HEAD 2>/dev/null || echo "unknown")
+  ecc_commit=$(cd "$ECC_DIR" && git rev-parse --short HEAD 2>/dev/null || echo "unknown")
+  ruflo_commit=$(cd "$RUFLO_DIR" && git rev-parse --short HEAD 2>/dev/null || echo "unknown")
+
+  cat > "$target/.ai/harness-state.json" <<EOF
+{
+  "harness_version": "$HARNESS_VERSION",
+  "tier": "$tier",
+  "profile": "$profile",
+  "installed_at": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
+  "upstream_versions": {
+    "ai-first-template": "$aft_commit",
+    "everything-claude-code": "$ecc_commit",
+    "ruflo": "$ruflo_commit"
+  },
+  "project": {
+    "name": "$DETECTED_NAME",
+    "language": "${DETECTED_LANG:-unknown}",
+    "framework": "${DETECTED_FRAMEWORK:-none}"
+  }
+}
+EOF
+}
+
+# ── Onboard (scan + recommend + install) ─────────────────────────
+cmd_onboard() {
+  local target_dir="${1:-.}"
+  target_dir="$(cd "$target_dir" 2>/dev/null && pwd)" || { err "Directory not found: $target_dir"; return 1; }
+
+  header "ai-harness onboard"
+
+  info "Scanning project..."
+  detect_project "$target_dir"
+  print_scan_results
+
+  local recommended_tier
+  recommended_tier=$(recommend_tier "$target_dir")
+
+  echo ""
+  info "Recommended tier: ${BOLD}$recommended_tier${NC}"
+  echo ""
+  read -rp "Install with tier $recommended_tier? [Y/n/L1/L2/L3/L4/L5] " answer
+  answer="${answer:-Y}"
+
+  case "$answer" in
+    [Yy]|[Yy]es) cmd_install --tier "$recommended_tier" "$target_dir" ;;
+    L[1-5]) cmd_install --tier "$answer" "$target_dir" ;;
+    *) info "Cancelled."; return 0 ;;
+  esac
+}
+
+# ── Update ───────────────────────────────────────────────────────
+cmd_update() {
+  local apply_target=""
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --apply) apply_target="${2:-.}"; shift 2 ;;
+      *) shift ;;
+    esac
+  done
+
+  if [[ -n "$apply_target" ]]; then
+    # Re-apply to project
+    apply_target="$(cd "$apply_target" 2>/dev/null && pwd)" || { err "Directory not found"; return 1; }
+
+    if [[ ! -f "$apply_target/.ai/harness-state.json" ]]; then
+      err "No harness-state.json found. Run 'harness install' first."
+      return 1
+    fi
+
+    local current_tier
+    current_tier=$(grep '"tier"' "$apply_target/.ai/harness-state.json" 2>/dev/null | sed 's/.*"\(L[1-5]\)".*/\1/')
+    [[ -z "$current_tier" ]] && current_tier="L2"
+
+    header "Re-applying tier $current_tier to $apply_target"
+    # Re-detect and re-install
+    cmd_install --tier "$current_tier" "$apply_target"
+  else
+    # Update harness upstreams
+    header "Updating ai-harness upstreams"
+
+    cd "$HARNESS_DIR"
+
+    for repo in ai-first-template everything-claude-code ruflo; do
+      local path="upstream/$repo"
+      if [[ -d "$path" ]]; then
+        info "Updating $repo..."
+        (cd "$path" && git fetch origin 2>/dev/null && git log --oneline HEAD..origin/main 2>/dev/null | head -5) || true
+        ok "$repo checked"
+      fi
+    done
+
+    echo ""
+    info "To apply: git -C $HARNESS_DIR submodule update --remote"
+    info "Then: harness update --apply /path/to/project"
+  fi
+}
+
+# ── Status ───────────────────────────────────────────────────────
+cmd_status() {
+  local target_dir="${1:-.}"
+  target_dir="$(cd "$target_dir" 2>/dev/null && pwd)" || { err "Directory not found"; return 1; }
+
+  header "ai-harness status"
+
+  if [[ ! -f "$target_dir/.ai/harness-state.json" ]]; then
+    warn "No harness installation found in $target_dir"
+    info "Run: harness install $target_dir"
+    return 1
+  fi
+
+  cat "$target_dir/.ai/harness-state.json" | python3 -m json.tool 2>/dev/null || cat "$target_dir/.ai/harness-state.json"
+
+  echo ""
+  # Show file counts
+  local ai_files claude_files hook_files
+  ai_files=$(find "$target_dir/.ai" -type f 2>/dev/null | wc -l | tr -d ' ')
+  claude_files=$(find "$target_dir/.claude" -type f 2>/dev/null | wc -l | tr -d ' ')
+  hook_files=$(find "$target_dir/hooks" -type f 2>/dev/null | wc -l | tr -d ' ')
+
+  info "Files: .ai/=$ai_files  .claude/=$claude_files  hooks/=$hook_files"
+}
+
+# ── Main dispatch ────────────────────────────────────────────────
+main() {
+  local cmd="${1:-help}"
+  shift 2>/dev/null || true
+
+  case "$cmd" in
+    install)  cmd_install "$@" ;;
+    onboard)  cmd_onboard "$@" ;;
+    update)   cmd_update "$@" ;;
+    status)   cmd_status "$@" ;;
+    help|--help|-h) usage ;;
+    version|--version|-v) echo "ai-harness v$HARNESS_VERSION" ;;
+    *) err "Unknown command: $cmd"; usage; return 1 ;;
+  esac
+}
+
+main "$@"

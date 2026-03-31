@@ -1,0 +1,9 @@
+[submodule "upstream/ai-first-template"]
+	path = upstream/ai-first-template
+	url = /Users/melcepera/Downloads/ai_first_template
+[submodule "upstream/everything-claude-code"]
+	path = upstream/everything-claude-code
+	url = /Users/melcepera/Downloads/everything-claude-code
+[submodule "upstream/ruflo"]
+	path = upstream/ruflo
+	url = /Users/melcepera/Downloads/ruflo-local
