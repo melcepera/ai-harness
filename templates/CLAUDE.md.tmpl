@@ -26,26 +26,43 @@
 /refactor   /audit      /consult    /orchestrate
 ```
 
+<important>
+## Iron Laws
+
+1. NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST — delete code written before test
+2. NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION — run tests before claiming done
+</important>
+
 ## Quality Gates
 
+All gates must pass before commit:
 ```
 G0:Triage  G4:Code  G5:Types  G6:Tests  G7:Docs  G8:Security
 ```
 
 Details: [.ai/constitution.md](.ai/constitution.md)
 
+<important>
 ## Rules
 
 - Never commit secrets; never log PII; always validate input
 - No `any` types; handle all errors; follow existing patterns
-- No production code without a failing test first (Iron Law)
-- No completion claims without fresh verification evidence (Iron Law)
+- Always validate external input at boundaries
+- Check .ai/constitution.md for full principles
+</important>
 
 ## Key Files
 
 ```
 .ai/config.yaml          — Universal config (source of truth)
 .ai/constitution.md      — Project principles (gates all work)
-.ai/skills/              — Skill definitions
+.ai/reference/           — Methodology from top repos (read-only)
 .claude/settings.json    — Permissions, hooks, model config
 ```
+
+## Reference Methodology
+
+Claude reads `.ai/reference/` for best practices from:
+- **superpowers/** — TDD patterns, writing-plans format, two-stage review
+- **gstack/** — cross-model review, QA, ship patterns (L4+)
+- **get-shit-done/** — wave execution, dependency-aware planning (L4+)
