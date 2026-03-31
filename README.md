@@ -2,16 +2,22 @@
 
 **One command to install the best AI development tooling into any project.**
 
-Combines best practices from 11+ repos into a unified installer:
+Combines 7 upstream repos into a unified installer. No conflicts, no dead code.
 
-| Source | Stars | What we take |
+### Active sources (files installed)
+| Source | Stars | What you get |
 |--------|-------|-------------|
-| **ai-first-template** (ours) | — | Orchestrator, .ai/ source of truth, sync to 5 tools, quality gates |
-| **everything-claude-code** | 116K | 135 skills, 32 agents, 60 commands, 14 language rule sets |
-| **superpowers** | 127K | Iron Laws (TDD), writing-plans, two-stage review |
-| **claude-code-best-practice** | — | Settings spec, hooks guide, MCP config, Boris tips |
-| **ruflo** | — | Swarm agents, MCP tools (experimental, L5 only) |
-| Ideas from | — | Spec Kit (constitution), gstack (cross-model), GSD (wave execution), BMAD (adaptive planning) |
+| **ai-first-template** (ours) | — | 19 skills, orchestrator, 25 hooks, sync to 5 tools |
+| **everything-claude-code** | 116K | Language rules, 32 agents, 60 commands |
+| **ruflo** | — | Swarm agents (L5 only, experimental) |
+
+### Reference sources (methodology, Claude reads for context)
+| Source | Stars | What it teaches Claude |
+|--------|-------|----------------------|
+| **superpowers** | 127K | TDD Iron Laws, writing-plans, two-stage review |
+| **get-shit-done** | 44K | Wave execution, dependency-aware planning |
+| **gstack** | 55K | Cross-model review, QA, ship, browser testing |
+| **claude-code-best-practice** | — | Settings spec, hooks guide (shaped our templates) |
 
 ## Quick Start
 
@@ -63,12 +69,14 @@ ai-harness/
 │   ├── settings.json.tmpl  # → .claude/settings.json (full permissions)
 │   ├── constitution.md.tmpl# → .ai/constitution.md (Iron Laws)
 │   └── mcp.json.tmpl       # → .mcp.json
-├── upstream/               # Git submodules (5 repos)
-│   ├── ai-first-template/  # Our template
-│   ├── everything-claude-code/  # ECC (116K stars)
-│   ├── superpowers/        # Iron Laws + TDD (127K stars)
-│   ├── claude-code-best-practice/  # Reference guide
-│   └── ruflo/              # Swarm (experimental)
+├── upstream/               # Git submodules (7 repos)
+│   ├── ai-first-template/  # Active: structure, skills, hooks, orchestrator
+│   ├── everything-claude-code/  # Active: language rules, agents (116K stars)
+│   ├── ruflo/              # Active: swarm agents (L5 only)
+│   ├── superpowers/        # Reference: TDD, writing-plans (127K stars)
+│   ├── get-shit-done/      # Reference: wave execution (44K stars)
+│   ├── gstack/             # Reference: cross-model review (55K stars)
+│   └── claude-code-best-practice/  # Reference: settings guide
 ├── lib/
 │   └── detect.sh           # Project scanner
 ├── manifests/
@@ -81,19 +89,21 @@ ai-harness/
 
 ## How Repos Don't Conflict
 
-Each upstream provides **different things** — they don't overlap:
+Each repo provides **different things at different layers**:
 
 ```
-ai-first-template  →  Structure (.ai/, scripts/, hooks/, sync engine)
-ECC                →  Content (skills, agents, rules by language)
-superpowers        →  Methodology (Iron Laws, TDD, plan format)
-best-practice      →  Reference (settings spec, hook guide, tips)
-ruflo              →  Experimental (swarm agents, L5 only)
+.claude/skills/    ← ONLY from ai-first-template (19 skills, no duplicates)
+.claude/rules/     ← ONLY from ECC (language-specific)
+.claude/agents/    ← ONLY from ECC (32 agents)
+.claude/settings/  ← ONLY from our template (protected from overwrites)
+.ai/reference/     ← superpowers + gstack + GSD (methodology, read-only)
+hooks/             ← ONLY from ai-first-template (25 bash hooks)
 ```
 
-**Priority when files overlap:** ai-first-template > ECC > superpowers > ruflo
+**Key design:** superpowers, gstack, and GSD are installed as **reference material** in `.ai/reference/`, not as competing skills. Claude reads them for methodology (how to do TDD, how to write plans) but you always invoke our 19 core skills. Zero conflicts.
 
 Install uses **no-clobber** (`cp -n`) — your existing files are never overwritten.
+Settings.json is **protected** — backed up before ECC installer and sync, restored after.
 
 ## Install Flow
 
@@ -121,7 +131,11 @@ YOUR PROJECT/
 │   ├── harness-state.json     ← Install tracking
 │   ├── rules/                 ← Quality, security, commit rules
 │   ├── skills/                ← Skill definitions (YAML)
-│   └── contexts/              ← Dev, review, plan contexts
+│   ├── contexts/              ← Dev, review, plan contexts
+│   └── reference/             ← Methodology from top repos (L2+)
+│       ├── superpowers/       ← TDD, writing-plans, review
+│       ├── get-shit-done/     ← Wave execution, planning (L4+)
+│       └── gstack/            ← Cross-model review, QA (L4+)
 ├── .claude/
 │   ├── settings.json          ← Permissions + hooks + model
 │   ├── rules/                 ← Language-specific (from ECC)

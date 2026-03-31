@@ -115,10 +115,21 @@ cmd_install() {
   install_tier "$tier" "$target_dir"
 
   # Step 6: Sync to all tools
+  # Backup settings.json before sync (sync may regenerate it)
+  local settings_pre_sync=""
+  if [[ -f "$target_dir/.claude/settings.json" ]]; then
+    settings_pre_sync=$(cat "$target_dir/.claude/settings.json")
+  fi
+
   if [[ -f "$target_dir/scripts/sync-ai-configs.sh" ]]; then
     info "Syncing to all tools..."
     bash "$target_dir/scripts/sync-ai-configs.sh" 2>/dev/null || true
     ok "Synced to Claude, Cursor, Codex, Gemini, Aider"
+  fi
+
+  # Restore settings.json if sync overwrote it
+  if [[ -n "$settings_pre_sync" ]]; then
+    echo "$settings_pre_sync" > "$target_dir/.claude/settings.json"
   fi
 
   # Step 7: Write state
@@ -206,6 +217,12 @@ install_tier() {
     cp -n "$AFT_DIR/scripts/install.sh" "$target/scripts/install.sh" 2>/dev/null || true
 
     # From ECC — run installer for language-specific content
+    # IMPORTANT: backup settings.json — ECC installer may overwrite it
+    local settings_backup=""
+    if [[ -f "$target/.claude/settings.json" ]]; then
+      settings_backup=$(cat "$target/.claude/settings.json")
+    fi
+
     if [[ -f "$ECC_DIR/install.sh" ]] && command -v node &>/dev/null; then
       info "  L2: Installing ECC developer profile..."
       (cd "$ECC_DIR" && node scripts/install-apply.js \
@@ -218,13 +235,18 @@ install_tier() {
     else
       copy_ecc_rules "$target"
     fi
-    # From superpowers — TDD skills, writing-plans, code review
+
+    # Restore settings.json if ECC overwrote it (our version has all 19 hooks)
+    if [[ -n "$settings_backup" ]]; then
+      echo "$settings_backup" > "$target/.claude/settings.json"
+    fi
+    # From superpowers — methodology reference (NOT as competing skills)
     if [[ -d "$SUPERPOWERS_DIR/skills" ]]; then
-      info "  L2: Installing superpowers skills (TDD, plans, review)..."
-      cp_dir_safe "$SUPERPOWERS_DIR/skills" "$target/.claude/skills/superpowers"
-      cp_dir_safe "$SUPERPOWERS_DIR/commands" "$target/.claude/commands/superpowers"
-      cp_dir_safe "$SUPERPOWERS_DIR/agents" "$target/.claude/agents/superpowers"
-      ok "  Superpowers skills installed"
+      info "  L2: Installing superpowers methodology (as reference)..."
+      cp_dir_safe "$SUPERPOWERS_DIR/skills" "$target/.ai/reference/superpowers/skills"
+      cp_dir_safe "$SUPERPOWERS_DIR/commands" "$target/.ai/reference/superpowers/commands"
+      cp_dir_safe "$SUPERPOWERS_DIR/agents" "$target/.ai/reference/superpowers/agents"
+      ok "  Superpowers reference installed (.ai/reference/superpowers/)"
     fi
 
     ok "  L2 installed"
@@ -280,30 +302,25 @@ install_tier() {
         --profile full \
         --project-root "$target" 2>/dev/null) || warn "  ECC full install skipped"
     fi
-    # From get-shit-done — agents, hooks, commands
+    # From get-shit-done — agents + commands as reference (NO JS hooks — not wired)
     GSD_DIR="$HARNESS_DIR/upstream/get-shit-done"
     if [[ -d "$GSD_DIR/agents" ]]; then
-      info "  L4: Installing get-shit-done agents + hooks..."
-      cp_dir_safe "$GSD_DIR/agents" "$target/.claude/agents/gsd"
-      cp_dir_safe "$GSD_DIR/commands/gsd" "$target/.claude/commands/gsd"
-      # GSD hooks (JS) — copy to hooks/gsd/
-      if [[ -d "$GSD_DIR/hooks" ]]; then
-        mkdir -p "$target/hooks/gsd"
-        cp -n "$GSD_DIR/hooks/"*.js "$target/hooks/gsd/" 2>/dev/null || true
-      fi
-      ok "  GSD agents + hooks installed"
+      info "  L4: Installing GSD methodology (as reference)..."
+      cp_dir_safe "$GSD_DIR/agents" "$target/.ai/reference/get-shit-done/agents"
+      cp_dir_safe "$GSD_DIR/commands/gsd" "$target/.ai/reference/get-shit-done/commands"
+      ok "  GSD reference installed (.ai/reference/get-shit-done/)"
     fi
 
-    # From gstack — specialist skills (review, qa, ship, codex)
+    # From gstack — specialist methodology as reference (NOT as competing skills)
     GSTACK_DIR="$HARNESS_DIR/upstream/gstack"
     if [[ -d "$GSTACK_DIR" ]]; then
-      info "  L4: Installing gstack specialist skills..."
+      info "  L4: Installing gstack methodology (as reference)..."
       for skill in review ship qa codex benchmark careful investigate; do
         if [[ -d "$GSTACK_DIR/$skill" ]]; then
-          cp_dir_safe "$GSTACK_DIR/$skill" "$target/.claude/skills/gstack-$skill"
+          cp_dir_safe "$GSTACK_DIR/$skill" "$target/.ai/reference/gstack/$skill"
         fi
       done
-      ok "  gstack skills installed"
+      ok "  gstack reference installed (.ai/reference/gstack/)"
     fi
 
     chmod +x "$target/scripts/"*.sh 2>/dev/null || true

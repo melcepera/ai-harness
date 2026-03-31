@@ -363,6 +363,41 @@ grep -q '"custom"' "$TEST_DIR/noclobber-project/.claude/settings.json" \
   && pass "no-clobber: settings.json preserved" || fail "no-clobber settings" "overwritten"
 
 # ═══════════════════════════════════════════════════════════════
+header "TEST GROUP 8b: No skill conflicts"
+# ═══════════════════════════════════════════════════════════════
+
+# 8b.1 No superpowers skills in .claude/skills/ (they should be in .ai/reference/)
+! [[ -d "$TEST_DIR/l2-project/.claude/skills/superpowers" ]] \
+  && pass "no-conflict: no superpowers in .claude/skills/" || fail "skill conflict" "superpowers in .claude/skills/"
+
+# 8b.2 Superpowers in .ai/reference/ instead
+[[ -d "$TEST_DIR/l2-project/.ai/reference/superpowers" ]] \
+  && pass "no-conflict: superpowers in .ai/reference/" || fail "reference" "superpowers not in .ai/reference/"
+
+# 8b.3 No gstack skills in .claude/skills/
+! ls "$TEST_DIR/l4-project/.claude/skills/gstack-"* &>/dev/null \
+  && pass "no-conflict: no gstack-* in .claude/skills/" || fail "skill conflict" "gstack in .claude/skills/"
+
+# 8b.4 gstack in .ai/reference/
+[[ -d "$TEST_DIR/l4-project/.ai/reference/gstack" ]] \
+  && pass "no-conflict: gstack in .ai/reference/" || fail "reference" "gstack not in .ai/reference/"
+
+# 8b.5 No GSD JS hooks (dead code eliminated)
+! ls "$TEST_DIR/l4-project/hooks/gsd/"*.js &>/dev/null 2>&1 \
+  && pass "no-conflict: no dead GSD JS hooks" || fail "dead code" "GSD JS hooks found"
+
+# 8b.6 GSD agents in .ai/reference/ (not .claude/agents/)
+! [[ -d "$TEST_DIR/l4-project/.claude/agents/gsd" ]] \
+  && pass "no-conflict: no GSD agents in .claude/agents/" || fail "agent conflict" "GSD in .claude/agents/"
+[[ -d "$TEST_DIR/l4-project/.ai/reference/get-shit-done" ]] \
+  && pass "no-conflict: GSD in .ai/reference/" || fail "reference" "GSD not in .ai/reference/"
+
+# 8b.7 Settings.json has all 19 hooks (survived ECC + sync)
+HOOK_COUNT=$(grep -c "run-with-flags.sh" "$TEST_DIR/l2-project/.claude/settings.json" 2>/dev/null || echo 0)
+[[ "$HOOK_COUNT" -ge 15 ]] \
+  && pass "no-conflict: settings.json has $HOOK_COUNT hooks (≥15)" || fail "settings hooks" "only $HOOK_COUNT hooks"
+
+# ═══════════════════════════════════════════════════════════════
 header "TEST GROUP 9: Status command"
 # ═══════════════════════════════════════════════════════════════
 

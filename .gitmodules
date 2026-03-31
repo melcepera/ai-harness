@@ -19,9 +19,3 @@
 [submodule "upstream/get-shit-done"]
 	path = upstream/get-shit-done
 	url = /Users/melcepera/Downloads/get-shit-done
-[submodule "upstream/bmad-method"]
-	path = upstream/bmad-method
-	url = /Users/melcepera/Downloads/bmad-method
-[submodule "upstream/spec-kit"]
-	path = upstream/spec-kit
-	url = /Users/melcepera/Downloads/spec-kit
