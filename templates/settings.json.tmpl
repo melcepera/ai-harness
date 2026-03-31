@@ -13,8 +13,6 @@
       "Bash(git stash:*)",
       "Bash(ls:*)",
       "Bash(wc:*)",
-      "Bash(head:*)",
-      "Bash(tail:*)",
       "Bash(mkdir:*)",
       "Bash(chmod:*)",
       "Bash({{TYPECHECK_CMD}})",
@@ -39,38 +37,136 @@
   "hooks": {
     "PreToolUse": [
       {
-        "type": "command",
-        "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"pre:bash:block-dangerous\" \"$CLAUDE_PROJECT_DIR/hooks/pre-tool-use/block-dangerous-ops.sh\" \"minimal,standard,strict\"",
-        "timeout": 5000
-      },
-      {
-        "type": "command",
-        "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"pre:bash:block-no-verify\" \"$CLAUDE_PROJECT_DIR/hooks/pre-tool-use/block-no-verify.sh\" \"standard,strict\"",
-        "timeout": 5000
-      },
-      {
-        "type": "command",
-        "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"pre:bash:config-protection\" \"$CLAUDE_PROJECT_DIR/hooks/pre-tool-use/config-protection.sh\" \"standard,strict\"",
-        "timeout": 5000
+        "matcher": "Bash|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"pre:bash:block-dangerous\" \"$CLAUDE_PROJECT_DIR/hooks/pre-tool-use/block-dangerous-ops.sh\" \"minimal,standard,strict\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"pre:bash:block-no-verify\" \"$CLAUDE_PROJECT_DIR/hooks/pre-tool-use/block-no-verify.sh\" \"standard,strict\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"pre:write:config-protection\" \"$CLAUDE_PROJECT_DIR/hooks/pre-tool-use/config-protection.sh\" \"standard,strict\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"pre:write:secret-protection\" \"$CLAUDE_PROJECT_DIR/hooks/pre-tool-use/secret-protection.sh\" \"minimal,standard,strict\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"pre:all:suggest-compact\" \"$CLAUDE_PROJECT_DIR/hooks/pre-tool-use/suggest-compact.sh\" \"standard,strict\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"pre:all:mcp-health-check\" \"$CLAUDE_PROJECT_DIR/hooks/pre-tool-use/mcp-health-check.sh\" \"strict\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"pre:write:unicode-detect\" \"$CLAUDE_PROJECT_DIR/hooks/pre-tool-use/unicode-detect.sh\" \"standard,strict\"",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "PostToolUse": [
       {
-        "type": "command",
-        "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"post:edit:typescript-check\" \"$CLAUDE_PROJECT_DIR/hooks/post-tool-use/typescript-check.sh\" \"standard,strict\"",
-        "timeout": 10000
-      },
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"post:edit:bash-syntax\" \"$CLAUDE_PROJECT_DIR/hooks/post-tool-use/bash-syntax-check.sh\" \"standard,strict\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"post:edit:test-reminder\" \"$CLAUDE_PROJECT_DIR/hooks/post-tool-use/test-reminder.sh\" \"standard,strict\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"post:edit:test-tamper\" \"$CLAUDE_PROJECT_DIR/hooks/post-tool-use/test-tamper-detect.sh\" \"standard,strict\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"post:edit:missing-test\" \"$CLAUDE_PROJECT_DIR/hooks/post-tool-use/missing-test-reminder.sh\" \"strict\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"post:edit:typescript\" \"$CLAUDE_PROJECT_DIR/hooks/post-tool-use/typescript-check.sh\" \"standard,strict\"",
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"post:all:observe\" \"$CLAUDE_PROJECT_DIR/hooks/post-tool-use/observe.sh\" \"standard,strict\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
       {
-        "type": "command",
-        "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"post:bash:observe\" \"$CLAUDE_PROJECT_DIR/hooks/post-tool-use/observe.sh\" \"minimal,standard,strict\"",
-        "timeout": 5000
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"lifecycle:pre-compact\" \"$CLAUDE_PROJECT_DIR/hooks/pre-compact.sh\" \"standard,strict\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"lifecycle:session-start\" \"$CLAUDE_PROJECT_DIR/hooks/session-start.sh\" \"minimal,standard,strict\"",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "Stop": [
       {
-        "type": "command",
-        "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"stop:session-persist\" \"$CLAUDE_PROJECT_DIR/hooks/stop/session-persist.sh\" \"minimal,standard,strict\"",
-        "timeout": 10000
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"stop:session-persist\" \"$CLAUDE_PROJECT_DIR/hooks/stop/session-persist.sh\" \"minimal,standard,strict\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"stop:evaluate-session\" \"$CLAUDE_PROJECT_DIR/hooks/stop/evaluate-session.sh\" \"standard,strict\"",
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"stop:cost-tracker\" \"$CLAUDE_PROJECT_DIR/hooks/stop/cost-tracker.sh\" \"standard,strict\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/run-with-flags.sh\" \"failure:mcp-reconnect\" \"$CLAUDE_PROJECT_DIR/hooks/post-failure/mcp-reconnect.sh\" \"strict\"",
+            "timeout": 5
+          }
+        ]
       }
     ]
   }

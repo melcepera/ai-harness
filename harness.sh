@@ -186,6 +186,8 @@ install_tier() {
     cp -n "$AFT_DIR/.env.example" "$target/.env.example" 2>/dev/null || true
     cp -n "$AFT_DIR/.ai/CONTRIBUTING.md" "$target/.ai/CONTRIBUTING.md" 2>/dev/null || true
     cp -rn "$AFT_DIR/scripts/sync-ai-configs.sh" "$target/scripts/sync-ai-configs.sh" 2>/dev/null || true
+    cp -n "$AFT_DIR/scripts/adopt.sh" "$target/scripts/adopt.sh" 2>/dev/null || true
+    cp -n "$AFT_DIR/scripts/setup-ai-first.sh" "$target/scripts/setup-ai-first.sh" 2>/dev/null || true
     ok "  L1 installed"
   fi
 
@@ -228,7 +230,7 @@ install_tier() {
     cp_dir_safe "$AFT_DIR/.ai/hooks" "$target/.ai/hooks"
     cp -n "$AFT_DIR/scripts/orchestrate.sh" "$target/scripts/orchestrate.sh" 2>/dev/null || true
     cp_dir_safe "$AFT_DIR/scripts/lib" "$target/scripts/lib"
-    for script in collect-metrics.sh extract-instincts.sh evolve-instincts.sh verify.sh health.sh consult-models.sh agent-shield.sh; do
+    for script in collect-metrics.sh extract-instincts.sh evolve-instincts.sh verify.sh health.sh consult-models.sh agent-shield.sh log-session.sh orchestrate-demo.sh orchestrate-session.sh; do
       cp -n "$AFT_DIR/scripts/$script" "$target/scripts/$script" 2>/dev/null || true
     done
     cp_dir_safe "$AFT_DIR/.claude/orchestration" "$target/.claude/orchestration"
@@ -254,7 +256,7 @@ install_tier() {
     cp_dir_safe "$AFT_DIR/.claude/templates" "$target/.claude/templates"
     cp_dir_safe "$AFT_DIR/.claude/prompts" "$target/.claude/prompts"
     cp_dir_safe "$AFT_DIR/scripts/lint" "$target/scripts/lint"
-    for script in test-template.sh test-orchestrate.sh audit-query.sh cost-report.sh report.sh; do
+    for script in test-template.sh test-orchestrate.sh audit-query.sh cost-report.sh report.sh autoloop-orchestration.sh skill-install.sh test-threads.sh; do
       cp -n "$AFT_DIR/scripts/$script" "$target/scripts/$script" 2>/dev/null || true
     done
     cp_dir_safe "$AFT_DIR/docs/design-docs" "$target/docs/design-docs"
@@ -384,13 +386,26 @@ generate_settings() {
   mkdir -p "$target/.claude"
   [[ -f "$target/.claude/settings.json" ]] && return 0
 
-  # Fill template
+  local pkg="${DETECTED_PKG_MANAGER:-npm}"
+  local test_cmd="${DETECTED_TEST_CMD:-$pkg test}"
+  local lint_cmd="${DETECTED_LINT_CMD:-$pkg run lint}"
+  local typecheck_cmd="${DETECTED_TYPECHECK_CMD:-npx tsc --noEmit}"
+
+  # Fill template — permissions adapt to detected stack
   sed \
-    -e "s|{{PKG_MANAGER}}|${DETECTED_PKG_MANAGER:-npm}|g" \
-    -e "s|{{TEST_CMD}}|${DETECTED_TEST_CMD:-npm test}|g" \
-    -e "s|{{LINT_CMD}}|${DETECTED_LINT_CMD:-npm run lint}|g" \
-    -e "s|{{TYPECHECK_CMD}}|${DETECTED_TYPECHECK_CMD:-npx tsc --noEmit}|g" \
+    -e "s|{{PKG_MANAGER}}|${pkg}|g" \
+    -e "s|{{TEST_CMD}}|${test_cmd}|g" \
+    -e "s|{{LINT_CMD}}|${lint_cmd}|g" \
+    -e "s|{{TYPECHECK_CMD}}|${typecheck_cmd}|g" \
     "$TEMPLATES_DIR/settings.json.tmpl" > "$target/.claude/settings.json"
+
+  # Validate JSON
+  if command -v python3 &>/dev/null; then
+    python3 -m json.tool "$target/.claude/settings.json" >/dev/null 2>&1 || {
+      warn "settings.json validation failed, using upstream copy"
+      cp "$AFT_DIR/.claude/settings.json" "$target/.claude/settings.json" 2>/dev/null || true
+    }
+  fi
 }
 
 # ── Generate .mcp.json ───────────────────────────────────────────
