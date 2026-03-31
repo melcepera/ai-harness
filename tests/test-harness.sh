@@ -340,8 +340,10 @@ echo '{"name":"l5-test"}' > "$TEST_DIR/l5-project/package.json"
 L5_FILES=$(find "$TEST_DIR/l5-project" -not -path '*/node_modules/*' -type f 2>/dev/null | wc -l | tr -d ' ')
 [[ "$L5_FILES" -gt 200 ]] && pass "L5: $L5_FILES files installed (>200)" || fail "L5 file count" "only $L5_FILES"
 
-# 7.2 AGENTS.md from Ruflo
-[[ -f "$TEST_DIR/l5-project/AGENTS.md" ]] && pass "L5: AGENTS.md from Ruflo present" || fail "L5 AGENTS.md" "missing"
+# 7.2 Ruflo content present (AGENTS.md from fallback, or .claude-flow/ from ruflo init, or extra agents)
+L5_AGENTS=$(find "$TEST_DIR/l5-project/.claude/agents" -type f 2>/dev/null | wc -l | tr -d ' ')
+[[ -f "$TEST_DIR/l5-project/AGENTS.md" ]] || [[ -d "$TEST_DIR/l5-project/.claude-flow" ]] || [[ "$L5_AGENTS" -gt 10 ]] \
+  && pass "L5: Ruflo content present ($L5_AGENTS agents)" || fail "L5 Ruflo content" "no ruflo artifacts found"
 
 # ═══════════════════════════════════════════════════════════════
 header "TEST GROUP 8: No-clobber (existing files preserved)"

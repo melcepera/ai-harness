@@ -337,18 +337,40 @@ install_tier() {
 
   # L5: Swarm (Ruflo)
   if [[ "$tier_num" -ge 5 ]]; then
-    info "  L5: Ruflo swarm agents, commands, MCP..."
-    # Copy Ruflo's Claude Code configs
-    if [[ -d "$RUFLO_DIR/.claude" ]]; then
-      # Agents — merge, don't overwrite existing
-      cp_dir_safe "$RUFLO_DIR/.claude/agents" "$target/.claude/agents"
-      cp_dir_safe "$RUFLO_DIR/.claude/skills" "$target/.claude/skills"
-      cp_dir_safe "$RUFLO_DIR/.claude/commands" "$target/.claude/commands"
-      cp_dir_safe "$RUFLO_DIR/.claude/helpers" "$target/.claude/helpers"
+    info "  L5: Ruflo swarm orchestration..."
+
+    # Backup files ruflo will overwrite
+    local claude_md_backup="" settings_backup_l5=""
+    [[ -f "$target/CLAUDE.md" ]] && claude_md_backup=$(cat "$target/CLAUDE.md")
+    [[ -f "$target/.claude/settings.json" ]] && settings_backup_l5=$(cat "$target/.claude/settings.json")
+
+    # Prefer npx ruflo init (pre-compiled, 98 agents, 30 skills, MCP)
+    if command -v npx &>/dev/null; then
+      info "  L5: Running ruflo init (98 agents, 30 skills, MCP)..."
+      (cd "$target" && npx ruflo@latest init 2>/dev/null) || {
+        warn "  ruflo init failed, copying from local clone..."
+        # Fallback: copy from local submodule
+        if [[ -d "$RUFLO_DIR/.claude" ]]; then
+          cp_dir_safe "$RUFLO_DIR/.claude/agents" "$target/.claude/agents"
+          cp_dir_safe "$RUFLO_DIR/.claude/skills" "$target/.claude/skills"
+          cp_dir_safe "$RUFLO_DIR/.claude/commands" "$target/.claude/commands"
+          cp_dir_safe "$RUFLO_DIR/.claude/helpers" "$target/.claude/helpers"
+        fi
+      }
+    else
+      warn "  npx not available, copying from local clone..."
+      if [[ -d "$RUFLO_DIR/.claude" ]]; then
+        cp_dir_safe "$RUFLO_DIR/.claude/agents" "$target/.claude/agents"
+        cp_dir_safe "$RUFLO_DIR/.claude/skills" "$target/.claude/skills"
+        cp_dir_safe "$RUFLO_DIR/.claude/commands" "$target/.claude/commands"
+      fi
     fi
-    # Copy AGENTS.md as reference
-    cp -n "$RUFLO_DIR/AGENTS.md" "$target/AGENTS.md" 2>/dev/null || true
-    ok "  L5 installed"
+
+    # Restore OUR settings.json and CLAUDE.md (ruflo overwrites them)
+    [[ -n "$claude_md_backup" ]] && echo "$claude_md_backup" > "$target/CLAUDE.md"
+    [[ -n "$settings_backup_l5" ]] && echo "$settings_backup_l5" > "$target/.claude/settings.json"
+
+    ok "  L5 installed (ruflo swarm + our settings preserved)"
   fi
 }
 
