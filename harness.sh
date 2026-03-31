@@ -218,6 +218,15 @@ install_tier() {
     else
       copy_ecc_rules "$target"
     fi
+    # From superpowers — TDD skills, writing-plans, code review
+    if [[ -d "$SUPERPOWERS_DIR/skills" ]]; then
+      info "  L2: Installing superpowers skills (TDD, plans, review)..."
+      cp_dir_safe "$SUPERPOWERS_DIR/skills" "$target/.claude/skills/superpowers"
+      cp_dir_safe "$SUPERPOWERS_DIR/commands" "$target/.claude/commands/superpowers"
+      cp_dir_safe "$SUPERPOWERS_DIR/agents" "$target/.claude/agents/superpowers"
+      ok "  Superpowers skills installed"
+    fi
+
     ok "  L2 installed"
   fi
 
@@ -271,6 +280,32 @@ install_tier() {
         --profile full \
         --project-root "$target" 2>/dev/null) || warn "  ECC full install skipped"
     fi
+    # From get-shit-done — agents, hooks, commands
+    GSD_DIR="$HARNESS_DIR/upstream/get-shit-done"
+    if [[ -d "$GSD_DIR/agents" ]]; then
+      info "  L4: Installing get-shit-done agents + hooks..."
+      cp_dir_safe "$GSD_DIR/agents" "$target/.claude/agents/gsd"
+      cp_dir_safe "$GSD_DIR/commands/gsd" "$target/.claude/commands/gsd"
+      # GSD hooks (JS) — copy to hooks/gsd/
+      if [[ -d "$GSD_DIR/hooks" ]]; then
+        mkdir -p "$target/hooks/gsd"
+        cp -n "$GSD_DIR/hooks/"*.js "$target/hooks/gsd/" 2>/dev/null || true
+      fi
+      ok "  GSD agents + hooks installed"
+    fi
+
+    # From gstack — specialist skills (review, qa, ship, codex)
+    GSTACK_DIR="$HARNESS_DIR/upstream/gstack"
+    if [[ -d "$GSTACK_DIR" ]]; then
+      info "  L4: Installing gstack specialist skills..."
+      for skill in review ship qa codex benchmark careful investigate; do
+        if [[ -d "$GSTACK_DIR/$skill" ]]; then
+          cp_dir_safe "$GSTACK_DIR/$skill" "$target/.claude/skills/gstack-$skill"
+        fi
+      done
+      ok "  gstack skills installed"
+    fi
+
     chmod +x "$target/scripts/"*.sh 2>/dev/null || true
     ok "  L4 installed"
   fi

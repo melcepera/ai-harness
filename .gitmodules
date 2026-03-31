@@ -13,3 +13,15 @@
 [submodule "upstream/claude-code-best-practice"]
 	path = upstream/claude-code-best-practice
 	url = /Users/melcepera/Downloads/claude-code-best-practice
+[submodule "upstream/gstack"]
+	path = upstream/gstack
+	url = /Users/melcepera/Downloads/gstack
+[submodule "upstream/get-shit-done"]
+	path = upstream/get-shit-done
+	url = /Users/melcepera/Downloads/get-shit-done
+[submodule "upstream/bmad-method"]
+	path = upstream/bmad-method
+	url = /Users/melcepera/Downloads/bmad-method
+[submodule "upstream/spec-kit"]
+	path = upstream/spec-kit
+	url = /Users/melcepera/Downloads/spec-kit
