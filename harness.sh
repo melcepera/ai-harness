@@ -132,6 +132,14 @@ cmd_install() {
     echo "$settings_pre_sync" > "$target_dir/.claude/settings.json"
   fi
 
+  # Step 6b: Replace ALL {{placeholders}} in copied files
+  info "Filling placeholders in all files..."
+  fill_all_placeholders "$target_dir"
+  ok "All placeholders filled"
+
+  # Step 6c: Create learning-log.md if missing
+  create_learning_log "$target_dir"
+
   # Step 7: Write state
   write_harness_state "$target_dir" "$tier" "$profile"
   ok "Install state saved to .ai/harness-state.json"
@@ -465,6 +473,71 @@ generate_mcp() {
   local target="$1"
   [[ -f "$target/.mcp.json" ]] && return 0
   cp "$TEMPLATES_DIR/mcp.json.tmpl" "$target/.mcp.json"
+}
+
+# ── Fill ALL placeholders in copied files ────────────────────────
+fill_all_placeholders() {
+  local target="$1"
+  local pkg="${DETECTED_PKG_MANAGER:-npm}"
+  local build="${DETECTED_BUILD_CMD:-$pkg run build}"
+  local test_cmd="${DETECTED_TEST_CMD:-$pkg test}"
+  local lint="${DETECTED_LINT_CMD:-$pkg run lint}"
+  local typecheck="${DETECTED_TYPECHECK_CMD:-npx tsc --noEmit}"
+  local file_ext="${DETECTED_FILE_EXT:-ts}"
+  local max_lines="500"
+
+  # Find ALL text files with {{}} placeholders (including generated .claude/.gemini/.codex)
+  find "$target" \
+    -not -path '*/.git/*' \
+    -not -path '*/node_modules/*' \
+    -not -path '*/.ai/reference/*' \
+    -type f \( -name '*.md' -o -name '*.yaml' -o -name '*.yml' -o -name '*.json' -o -name '*.sh' -o -name '*.toml' -o -name '*.txt' \) \
+    2>/dev/null | while read -r file; do
+    if grep -q '{{' "$file" 2>/dev/null; then
+      sed -i '' \
+        -e "s|{{PROJECT_NAME}}|${DETECTED_NAME}|g" \
+        -e "s|{{LANGUAGE}}|${DETECTED_LANG:-unknown}|g" \
+        -e "s|{{FRAMEWORK}}|${DETECTED_FRAMEWORK:-none}|g" \
+        -e "s|{{PACKAGE_MANAGER}}|${pkg}|g" \
+        -e "s|{{PKG_MANAGER}}|${pkg}|g" \
+        -e "s|{{TEST_FRAMEWORK}}|${DETECTED_TEST_FRAMEWORK:-none}|g" \
+        -e "s|{{DATABASE}}|${DETECTED_DB:-none}|g" \
+        -e "s|{{FILE_EXT}}|${file_ext}|g" \
+        -e "s|{{MAX_FILE_LINES}}|${max_lines}|g" \
+        -e "s|{{BUILD_CMD}}|${build}|g" \
+        -e "s|{{TEST_CMD}}|${test_cmd}|g" \
+        -e "s|{{LINT_CMD}}|${lint}|g" \
+        -e "s|{{TYPE_CHECK_CMD}}|${typecheck}|g" \
+        -e "s|{{TYPECHECK_CMD}}|${typecheck}|g" \
+        "$file" 2>/dev/null || true
+    fi
+  done
+}
+
+# ── Create learning-log.md if missing ────────────────────────────
+create_learning_log() {
+  local target="$1"
+  local log="$target/docs/learning-log.md"
+  [[ -f "$log" ]] && return 0
+  mkdir -p "$target/docs"
+  cat > "$log" <<'LOGEOF'
+# Learning Log
+
+> Record gotchas, patterns, and lessons learned. Check before starting new work.
+
+## Format
+
+```
+### YYYY-MM-DD: Title
+**Context:** What you were doing
+**Discovery:** What you found
+**Action:** What to do differently
+```
+
+## Entries
+
+(Add entries as you discover patterns and gotchas)
+LOGEOF
 }
 
 # ── Write harness state ──────────────────────────────────────────
