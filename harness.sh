@@ -140,6 +140,9 @@ cmd_install() {
   # Step 6c: Create learning-log.md if missing
   create_learning_log "$target_dir"
 
+  # Step 6d: Ensure all agents have memory: project
+  add_agent_memory "$target_dir"
+
   # Step 7: Write state
   write_harness_state "$target_dir" "$tier" "$profile"
   ok "Install state saved to .ai/harness-state.json"
@@ -560,6 +563,23 @@ create_learning_log() {
 
 (Add entries as you discover patterns and gotchas)
 LOGEOF
+}
+
+# ── Add memory: project to all agents ────────────────────────────
+add_agent_memory() {
+  local target="$1"
+  local agents_dir="$target/.claude/agents"
+  [[ ! -d "$agents_dir" ]] && return 0
+
+  find "$agents_dir" -name "*.md" -type f 2>/dev/null | while read -r agent_file; do
+    if ! grep -q "^memory:" "$agent_file" 2>/dev/null; then
+      # Add memory: project after first --- line (frontmatter)
+      if head -1 "$agent_file" | grep -q "^---"; then
+        sed -i '' '/^---$/a\
+memory: project' "$agent_file" 2>/dev/null || true
+      fi
+    fi
+  done
 }
 
 # ── Write harness state ──────────────────────────────────────────
