@@ -96,6 +96,31 @@ What happens:
 - Too many files (>15 tools) — overhead per racer too high
 - Budget exceeded — each racer costs extra tokens
 
+## Isolation (network & filesystem sandboxing)
+
+The orchestrator can run tasks in an isolated sandbox — no network access, restricted filesystem:
+
+```bash
+./scripts/orchestrate.sh --isolated "Review this PR code"
+./scripts/orchestrate.sh --race 3 "task"    # Race mode auto-activates isolation
+```
+
+**Auto-activates when:**
+- Race mode (`--race`) — each racer gets its own sandbox
+- Strict profile (`HOOK_PROFILE=strict`)
+- Security-type tasks
+- Task mentions: "untrusted", "PR review", "external code", "third-party"
+
+**Methods (auto-detected):**
+
+| Method | Platform | What it does |
+|--------|----------|-------------|
+| sandbox-exec | macOS | Deny network, restrict fs to project + /tmp. No deps needed |
+| Docker | Any | `--network none`, 2GB memory, 2 CPUs. Needs Docker |
+| none | Fallback | Warns and continues without isolation |
+
+Localhost always allowed (needed for test runners and dev servers).
+
 ## Orchestrator roles (automatic)
 
 When the orchestrator breaks your task into subtasks, each gets a specialized prompt:
