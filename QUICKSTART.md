@@ -97,4 +97,4 @@ npx promptfoo view    # Open results dashboard in browser
 
 ## That's it
 
-Everything else is automatic. Read `docs/WORKFLOW.md` only if you want the full picture.
+Everything else is automatic. Read `docs/HOW-IT-WORKS.md` for the full picture — one document that explains everything.
