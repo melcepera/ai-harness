@@ -1,12 +1,12 @@
-# ai-harness — Как это всё работает
+# ai-harness — How It All Works
 
-> Один документ, который объясняет всё. Читай сверху вниз.
+> One document that explains everything. Read top to bottom.
 
 ---
 
-## Что это такое
+## What is this
 
-ai-harness — CLI-инструмент, который за 30 секунд превращает любой проект в AI-ready. Одна команда — и у тебя настроен Claude Code (+ Cursor, Codex, Gemini, Aider) с правилами, защитой, скиллами и оркестрацией.
+ai-harness is a CLI tool that makes any project AI-ready in 30 seconds. One command — and you have Claude Code (+ Cursor, Codex, Gemini, Aider) configured with rules, safety hooks, skills, and orchestration.
 
 ```bash
 harness install .
@@ -14,276 +14,287 @@ harness install .
 
 ---
 
-## Как устроена система (3 слоя)
+## System Architecture (3 Layers)
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│  СЛОЙ 1: ЗАЩИТА (работает автоматически, ты не думаешь)     │
+│  LAYER 1: PROTECTION (automatic, you don't think about it)  │
 │                                                              │
-│  24 hooks: блокируют опасное, напоминают про тесты,          │
-│  подсказывают workflow, сканируют на секреты                  │
-│  → ты просто работаешь, система страхует                     │
+│  24 hooks: block dangerous ops, remind about tests,          │
+│  suggest workflow, scan for secrets                          │
+│  → you just work, the system has your back                   │
 ├─────────────────────────────────────────────────────────────┤
-│  СЛОЙ 2: НАВЫКИ (ты вызываешь когда нужно)                  │
+│  LAYER 2: SKILLS (you invoke when needed)                    │
 │                                                              │
 │  24 skills: /plan, /test, /commit, /review, /spec,           │
-│  /api-design, /backend, /frontend, /e2e-testing и др.        │
-│  → Claude знает когда какой использовать                     │
+│  /api-design, /backend, /frontend, /e2e-testing, etc.        │
+│  → Claude knows when to suggest each one                     │
 ├─────────────────────────────────────────────────────────────┤
-│  СЛОЙ 3: ОРКЕСТРАЦИЯ (для сложных задач)                    │
+│  LAYER 3: ORCHESTRATION (for complex tasks)                  │
 │                                                              │
-│  orchestrate.sh: разбивает задачу на части, раздаёт          │
-│  моделям, проверяет результат, мержит                        │
-│  → используешь для задач >2 часов                            │
+│  orchestrate.sh: breaks task into parts, assigns to          │
+│  models, verifies results, merges                            │
+│  → use for tasks >2 hours                                    │
 └─────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## Ежедневная работа (5 команд)
+## Daily Workflow (5 Commands)
 
-Ты используешь **только эти 5 команд** в 95% случаев:
+You use **only these 5 commands** for 95% of work:
 
-| Команда | Когда | Что делает |
-|---------|-------|-----------|
-| `/plan` | Перед любой задачей >30 мин | Claude изучает код, предлагает подход, ты утверждаешь |
-| `/test` | Перед написанием кода | Пишет тесты ПЕРВЫМ (Iron Law), потом ты реализуешь |
-| `/commit` | Когда готов сохранить | Запускает quality gates, форматирует сообщение |
-| `/review` | Хочешь второе мнение | Проверяет безопасность, качество, производительность |
-| `/consult` | Большое решение | Анализ с нескольких точек зрения |
+| Command | When | What it does |
+|---------|------|-------------|
+| `/plan` | Before any task >30 min | Claude studies codebase, proposes approach, you approve |
+| `/test` | Before writing code | Writes tests FIRST (Iron Law), then you implement |
+| `/commit` | Ready to save | Runs quality gates, formats commit message |
+| `/review` | Want a second opinion | Checks security, quality, performance |
+| `/consult` | Big decision | Multi-perspective analysis |
 
 ---
 
-## Какой workflow выбрать (по размеру задачи)
+## Which Workflow by Task Size
 
 ```
-Баг-фикс (< 30 мин):
-  /debug → пофиксил → /test → /commit
+Bug fix (< 30 min):
+  /debug → fix → /test → /commit
 
-Небольшая задача (30 мин — 2 часа):
-  /plan → пишешь код → /test → /commit
+Small task (30 min — 2 hours):
+  /plan → write code → /test → /commit
 
-Фича (2 — 8 часов):
-  /spec → /plan → пишешь код → /review → /commit → /pr
+Feature (2 — 8 hours):
+  /spec → /plan → write code → /review → /commit → /pr
 
-Большая фича (> 8 часов):
+Large feature (> 8 hours):
   /consult → /spec → orchestrate.sh → /review → /pr
 ```
 
-**Хук `scale-adaptive` подскажет** — если ты правишь 5+ файлов без плана, он напомнит про /plan. Если 8+ файлов — посоветует /spec.
+**The `scale-adaptive` hook will remind you** — if you're editing 5+ files without a plan, it suggests /plan. At 8+ files, it recommends /spec.
 
 ---
 
-## Что делает каждый skill
+## What Each Skill Does
 
-### Workflow skills (19 штук — процесс разработки)
+### Workflow Skills (19 — development process)
 
-| Skill | Для чего | Пример |
-|-------|---------|--------|
-| `/plan` | Спланировать перед кодингом | `/plan добавить авторизацию` |
-| `/spec` | Написать спеку для фичи >1ч | `/spec real-time-notifications` |
-| `/test` | Написать тесты (TDD) | `/test src/auth/service.ts` |
-| `/commit` | Закоммитить с проверками | `/commit` |
-| `/review` | Ревью кода | `/review` |
-| `/audit` | Проверить что код = спека | `/audit docs/features/auth.md` |
-| `/debug` | Отладка бага | `/debug TypeError in login` |
-| `/refactor` | Рефакторинг без изменения поведения | `/refactor extract useAuth hook` |
-| `/deploy` | Деплой (staging/prod) | `/deploy staging` |
-| `/pr` | Создать Pull Request | `/pr` |
-| `/docs` | Обновить документацию | `/docs` |
-| `/component` | Создать UI компонент | `/component UserCard` |
-| `/orchestrate` | Мульти-модельная оркестрация | `/orchestrate "big task"` |
-| `/consult` | Мнение нескольких моделей | `/consult "нужен ли Redis?"` |
-| `/autoresearch` | Замерить и оптимизировать | `/autoresearch bundle size` |
-| `/gardener` | Фоновый скан качества | `/gardener` |
-| `/learn` | Записать урок/паттерн | `/learn "Zod schemas shared"` |
-| `/chub` | Загрузить API-доки перед кодингом | `/chub stripe` |
-| `/codemap-updater` | Обновить карту кодовой базы | `/codemap-updater` |
+| Skill | Purpose | Example |
+|-------|---------|---------|
+| `/plan` | Plan before coding | `/plan add authentication` |
+| `/spec` | Write spec for features >1hr | `/spec real-time-notifications` |
+| `/test` | Write tests (TDD) | `/test src/auth/service.ts` |
+| `/commit` | Commit with quality checks | `/commit` |
+| `/review` | Code review | `/review` |
+| `/audit` | Verify code matches spec | `/audit docs/features/auth.md` |
+| `/debug` | Systematic debugging | `/debug TypeError in login` |
+| `/refactor` | Restructure without behavior change | `/refactor extract useAuth hook` |
+| `/deploy` | Deploy (staging/prod) | `/deploy staging` |
+| `/pr` | Create Pull Request | `/pr` |
+| `/docs` | Update documentation | `/docs` |
+| `/component` | Create UI component | `/component UserCard` |
+| `/orchestrate` | Multi-model orchestration | `/orchestrate "big task"` |
+| `/consult` | Multi-model perspectives | `/consult "do we need Redis?"` |
+| `/autoresearch` | Measure and optimize | `/autoresearch bundle size` |
+| `/gardener` | Background quality scan | `/gardener` |
+| `/learn` | Record lesson/pattern | `/learn "Zod schemas shared"` |
+| `/chub` | Fetch API docs before coding | `/chub stripe` |
+| `/codemap-updater` | Update codebase map | `/codemap-updater` |
 
-### Knowledge skills (5 штук — паттерны кодирования)
+### Knowledge Skills (5 — coding patterns)
 
-Эти skills не про процесс, а про **как правильно писать код**:
+These are about **how to write code correctly**, not process:
 
-| Skill | Для чего | Когда использовать |
-|-------|---------|-------------------|
-| `/api-design` | REST API паттерны | Проектируешь эндпоинты, pagination, error codes |
-| `/backend` | Backend архитектура | Repository/Service/Controller, кэширование, N+1 |
-| `/frontend` | React/Next.js паттерны | State management, data fetching, формы, перф |
-| `/e2e-testing` | Playwright E2E тесты | Page Object Model, flaky tests, CI интеграция |
-| `/deep-research` | Глубокое исследование | Нужен отчёт по теме с источниками |
+| Skill | Purpose | When to use |
+|-------|---------|-------------|
+| `/api-design` | REST API patterns | Designing endpoints, pagination, error codes |
+| `/backend` | Backend architecture | Repository/Service/Controller, caching, N+1 |
+| `/frontend` | React/Next.js patterns | State management, data fetching, forms, perf |
+| `/e2e-testing` | Playwright E2E tests | Page Object Model, flaky tests, CI integration |
+| `/deep-research` | Deep web research | Need a report with citations and sources |
 
 ---
 
-## Что делают hooks (автоматическая защита)
+## What Hooks Do (Automatic Protection)
 
-Ты их **не вызываешь** — они работают на каждую операцию:
+You **don't invoke** these — they run on every operation:
 
-### Блокируют опасное (ты не можешь это сделать)
+### Block (you cannot do this)
 - `rm -rf`, `git push --force`, `git reset --hard`
-- Секреты в коде (API ключи, пароли, токены)
-- `--no-verify` на git командах
-- Изменение конфигов линтера/форматтера
+- Secrets in code (API keys, passwords, tokens)
+- `--no-verify` on git commands
+- Weakening linter/formatter configs
 
-### Предупреждают (можешь продолжить, но подумай)
-- Правишь код без тестов → "TDD Guard: нет теста для этого файла"
-- 5+ файлов без плана → "Consider /plan"
-- 8+ файлов → "Это feature-size задача, рекомендую /spec"
-- Контекст 50%+ → "Consider /compact"
-- `it.skip`, `.only` в тестах → "Test tampering detected"
+### Warn (you can continue, but think)
+- Editing code without tests → "TDD Guard: no test file for this file"
+- 5+ files without a plan → "Consider /plan"
+- 8+ files → "Feature-size task, consider /spec"
+- Context 50%+ → "Consider /compact"
+- `it.skip`, `.only` in tests → "Test tampering detected"
 
-### Мониторят (записывают для аналитики)
-- Логируют использование инструментов
-- Трекают стоимость сессии
-- Сохраняют состояние сессии для следующей
-- Governance audit trail для security-событий
+### Monitor (record for analytics)
+- Log tool usage to .ai/observations.jsonl
+- Track session cost
+- Save session state for next session
+- Governance audit trail for security events
 
 ---
 
-## Оркестратор (для больших задач)
+## Orchestrator (For Large Tasks)
 
-Когда задача слишком большая для одного сеанса:
+When a task is too big for a single session:
 
 ```bash
-# Базовый запуск
-./scripts/orchestrate.sh --preset balanced "Рефакторинг модуля авторизации"
+# Basic run
+./scripts/orchestrate.sh --preset balanced "Refactor auth module"
 
-# Только план, без выполнения
-./scripts/orchestrate.sh --dry-run "задача"
+# Plan only, no execution
+./scripts/orchestrate.sh --dry-run "task"
 
-# Конкурирующие решения (3 подхода, выбрать лучший)
-./scripts/orchestrate.sh --race 3 "задача"
+# Competing solutions (3 approaches, pick best)
+./scripts/orchestrate.sh --race 3 "task"
 
-# Принудительно один агент (для последовательных задач)
-./scripts/orchestrate.sh --single-agent "задача"
+# Force single agent (for sequential tasks)
+./scripts/orchestrate.sh --single-agent "task"
 
-# Изолированное выполнение (без сети, для untrusted кода)
+# Isolated execution (no network, for untrusted code)
 ./scripts/orchestrate.sh --isolated "Review PR #123"
 ```
 
-### Пресеты
+### Presets
 
-| Пресет | Brain | Hands | Когда |
-|--------|-------|-------|-------|
-| `economy` | Haiku | Ollama, Haiku | Экономия, простые задачи |
-| `balanced` | Sonnet | Sonnet, Haiku | По умолчанию |
-| `quality` | Opus | Sonnet, Haiku | Максимум качества |
-| `inverted` | Sonnet | Opus | Сложная реализация (+31% по research) |
-| `speed` | Sonnet | Sonnet, Haiku, Gemini | Максимум скорости |
-| `critical` | Opus | Sonnet | Безопасность, ручная проверка |
+| Preset | Brain | Hands | When |
+|--------|-------|-------|------|
+| `economy` | Haiku | Ollama, Haiku | Save tokens, simple tasks |
+| `balanced` | Sonnet | Sonnet, Haiku | Default |
+| `quality` | Opus | Sonnet, Haiku | Maximum quality |
+| `inverted` | Sonnet | Opus | Complex implementation (+31% per research) |
+| `speed` | Sonnet | Sonnet, Haiku, Gemini | Maximum speed |
+| `critical` | Opus | Sonnet | Security, manual review required |
 
-### Авто-роутинг (сам решает как делать)
+### Auto-Routing (decides approach automatically)
 
-Оркестратор **автоматически** выбирает подход:
-- **Последовательная задача** → single-agent (мульти-агент ухудшает на -70%)
-- **Параллелизуемая** → разбивает на подзадачи (+80% прирост)
-- **Неясно как решать** → race mode (3 подхода, лучший побеждает)
+The orchestrator **automatically** selects the best approach:
+- **Sequential task** → single-agent (multi-agent degrades by -70%)
+- **Parallelizable** → decomposes into subtasks (+80% improvement)
+- **Unclear approach** → race mode (3 approaches, best wins)
 
 ---
 
-## Тиры (сколько инструментов установить)
+## Tiers (How Much Tooling to Install)
 
 ```bash
-harness install --tier L1 .    # Минимум: CLAUDE.md + конфиг
-harness install .              # L2 по умолчанию: + skills, hooks, rules
-harness install --tier L3 .    # + оркестратор
-harness install --tier L4 .    # + все агенты, CI, линтеры
-harness install --tier L5 .    # + Ruflo swarm (экспериментально)
+harness install --tier L1 .    # Minimal: CLAUDE.md + config
+harness install .              # L2 default: + skills, hooks, rules
+harness install --tier L3 .    # + orchestrator
+harness install --tier L4 .    # + all agents, CI, linters
+harness install --tier L5 .    # + Ruflo swarm (experimental)
 ```
 
-**Начни с L2** (по умолчанию). Переходи на L3 когда понадобится оркестрация.
+**Start with L2** (default). Move to L3 when you need orchestration.
 
 ---
 
-## Профили (какие skills ставить)
+## Profiles (Which Skills to Install)
 
 ```bash
 harness install --profile api .        # Backend: + api-design, backend
 harness install --profile web .        # Frontend: + frontend, e2e-testing
-harness install --profile fullstack .  # Всё (по умолчанию)
+harness install --profile fullstack .  # Everything (default)
 harness install --profile data .       # Data science: + backend, deep-research
 ```
 
-Core skills (commit, test, plan, review, debug...) ставятся **всегда**. Профиль фильтрует только knowledge skills.
+Core skills (commit, test, plan, review, debug...) are **always installed**. Profiles only filter knowledge skills.
 
 ---
 
-## Promptfoo (тестирование промптов)
+## Promptfoo (Prompt Testing)
 
-**Зачем:** promptfoo проверяет что наши промпты (brain.txt, hand-*.txt) работают правильно. Это как unit-тесты, но для AI промптов.
+**What:** promptfoo tests that our prompts (brain.txt, hand-*.txt) work correctly. It's like unit tests, but for AI prompts.
 
-**Когда использовать:**
-- Изменил промпт оркестратора → запусти eval чтобы убедиться что не сломал
-- Хочешь сравнить качество между моделями → promptfoo покажет таблицу
-- Red-team: проверить что промпты не ведут к unsafe behavior
+**When to use:**
+- Changed an orchestrator prompt → run eval to make sure it still works
+- Want to compare quality across models → promptfoo shows a comparison table
+- Red-team: check prompts don't lead to unsafe behavior
 
 ```bash
-# Запустить все тесты промптов
+# Run all prompt tests (20 test cases across 7 prompts)
 npx promptfoo eval
 
-# Открыть дашборд с результатами
+# Open results dashboard in browser
 npx promptfoo view
 
-# Конфиг: promptfooconfig.yaml в корне проекта
+# Config: promptfooconfig.yaml in project root
 ```
 
-**Ты НЕ обязан** это запускать каждый день. Это инструмент для тех, кто меняет промпты оркестратора.
+**What it tests:**
+- Brain (orchestrator) → produces valid YAML task list, assigns correct models
+- Coder → follows patterns, no `any` types, handles errors
+- Architect → provides interfaces and file structure, no implementation code
+- Tester → covers happy path + error paths + boundary values
+- Reviewer → catches SQL injection, hardcoded secrets, PII logging
+- Verifier → passes good code, fails incomplete implementations
+- Consult (Product/Critic) → identifies priorities, risks, YAGNI
+
+**You don't need** to run this daily. It's for when you modify orchestrator prompts.
 
 ---
 
-## Overrides (свои расширения)
+## Overrides (Your Extensions)
 
-Хочешь добавить свой skill, hook или правило без форка:
+Add your own skills, hooks, or rules without forking:
 
 ```
 ~/Downloads/ai-harness/overrides/
-├── skills/django/SKILL.md       # Свой skill → /django
-├── hooks/pre-tool-use/my.sh     # Свой hook
-└── rules/my-team-rules.md       # Свои правила
+├── skills/django/SKILL.md       # Your custom skill → /django
+├── hooks/pre-tool-use/my.sh     # Your custom hook
+└── rules/my-team-rules.md       # Your custom rules
 ```
 
-При `harness install` overrides копируются поверх стандартных файлов.
+Overrides are applied **on top** of tier files during `harness install`.
 
 ---
 
-## Isolation (изоляция выполнения)
+## Isolation (Sandboxed Execution)
 
-Для untrusted кода или race mode:
+For untrusted code or race mode:
 
 ```bash
-# Принудительно
+# Force isolation
 ./scripts/orchestrate.sh --isolated "Review PR from fork"
 
-# Авто-активируется когда:
-# - Race mode (каждый racer в sandbox)
+# Auto-activates when:
+# - Race mode (each racer gets a sandbox)
 # - HOOK_PROFILE=strict
-# - Задача типа "security"
-# - В описании: "untrusted", "PR review", "external code"
+# - Security-type tasks
+# - Description contains: "untrusted", "PR review", "external code"
 ```
 
-**Что изолируется:** сеть заблокирована (кроме localhost), файловая система ограничена папкой проекта + /tmp.
+**What's isolated:** network denied (except localhost), filesystem restricted to project dir + /tmp.
+
+**Methods:** sandbox-exec (macOS, no deps) → Docker (any OS) → warn and continue.
 
 ---
 
-## Чего НЕ нужно делать
+## What You DON'T Need to Do
 
-- **Не нужно** читать все 5 доков — этот документ покрывает всё
-- **Не нужно** помнить все 24 skills — hooks подскажут когда какой нужен
-- **Не нужно** настраивать hooks — они работают из коробки
-- **Не нужно** запускать promptfoo — если ты не меняешь промпты оркестратора
-- **Не нужно** использовать L3+ — если задачи помещаются в один сеанс Claude
+- **Don't** read all 5 docs — this document covers everything
+- **Don't** memorize all 24 skills — hooks will suggest the right one
+- **Don't** configure hooks — they work out of the box
+- **Don't** run promptfoo — unless you're modifying orchestrator prompts
+- **Don't** use L3+ — unless tasks don't fit in a single Claude session
 
 ---
 
-## Быстрый старт (30 секунд)
+## Quick Start (30 Seconds)
 
 ```bash
-# 1. Установи
+# 1. Install
 alias harness=~/Downloads/ai-harness/harness.sh
 cd ~/my-project
 harness install .
 
-# 2. Работай
-# Claude сам подскажет какие skills использовать.
-# Hooks автоматически защитят от ошибок.
-# Когда задача большая — используй оркестратор.
+# 2. Work
+# Claude will suggest which skills to use.
+# Hooks automatically protect you from mistakes.
+# When the task is large — use the orchestrator.
 ```
