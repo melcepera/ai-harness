@@ -141,7 +141,55 @@ You **don't invoke** these — they run on every operation:
 
 ## Orchestrator (For Large Tasks)
 
-When a task is too big for a single session:
+When a task is too big for a single session. The orchestrator has **5 phases**:
+
+```
+Phase 0: PREFLIGHT    Check config, models available, budget
+Phase 1: PLANNING     Brain decomposes task → YAML task list
+Phase 2: EXECUTION    Hands execute tasks (parallel if independent)
+Phase 3: VERIFICATION Verifier checks each task (PASS/FAIL/NEEDS_FIXES)
+Phase 4: INTEGRATION  Quality gates, report, commit readiness
+```
+
+### How roles work
+
+The orchestrator has **6 roles**, each with its own prompt in `.ai/prompts/`:
+
+```
+BRAIN (brain.txt)              — plans and decomposes (never writes code)
+  │
+  ├→ ARCHITECT (hand-architect.txt) — designs interfaces, file structure
+  ├→ CODER (hand-claude.txt)        — implements code
+  ├→ TESTER (hand-tester.txt)       — writes tests (TDD)
+  └→ REVIEWER (hand-reviewer.txt)   — reviews for security, quality
+         │
+         └→ VERIFIER (verifier.txt) — final verdict: PASS / FAIL / NEEDS_FIXES
+```
+
+**Roles are assigned automatically** by keywords in the task name:
+
+| Keywords in task | Role assigned | What it does |
+|-----------------|---------------|-------------|
+| "design", "architecture", "schema" | Architect | Interfaces, dependencies, risks — no code |
+| "test", "testing", "coverage", "tdd" | Tester | Writes tests first, runs them |
+| "review", "audit", "security" | Reviewer | Quality, security, spec compliance |
+| Everything else | Coder | Implements the actual code |
+
+You don't choose roles — Brain creates tasks with descriptive names, orchestrator routes automatically.
+
+### Consult panel (separate from orchestrator)
+
+`/consult` or `./scripts/consult-models.sh --panel` runs **5 perspectives in parallel**:
+
+| Role | Prompt | Question it answers |
+|------|--------|-------------------|
+| Product | consult-product.txt | Worth building? Priority? What to cut? |
+| Builder | consult-builder.txt | Can we build this? Effort estimate? |
+| Analyst | consult-analyst.txt | How to measure? KPIs? |
+| Growth | consult-growth.txt | How does this scale? |
+| Critic | consult-critic.txt | What could go wrong? Blind spots? |
+
+### Commands
 
 ```bash
 # Basic run
@@ -177,6 +225,29 @@ The orchestrator **automatically** selects the best approach:
 - **Sequential task** → single-agent (multi-agent degrades by -70%)
 - **Parallelizable** → decomposes into subtasks (+80% improvement)
 - **Unclear approach** → race mode (3 approaches, best wins)
+
+---
+
+## Agents (Specialized AI Workers)
+
+12 agents in `.claude/agents/` — Claude Code picks the right one automatically when you delegate work via the Agent tool:
+
+| Agent | Specialization |
+|-------|---------------|
+| code-reviewer | Code quality, patterns, security, performance |
+| security-reviewer | OWASP top 10, auth, secrets, injection |
+| typescript-reviewer | Types, generics, strict mode, no-any |
+| python-reviewer | Typing, mypy, imports, virtual env |
+| tdd-guide | Write tests BEFORE implementation, red-green-refactor |
+| architect | System design, trade-offs, architecture decisions |
+| planner | Decompose features into tasks with acceptance criteria |
+| refactor-cleaner | Dead code, DRY violations, behavior-preserving cleanup |
+| doc-updater | Sync documentation when code changes |
+| build-error-resolver | Fix build, compile, type errors — minimal targeted fixes |
+| loop-operator | Autonomous recurring tasks, monitoring, failure handling |
+| harness-optimizer | Tune harness config — hooks, instincts, coverage |
+
+**Agents vs Roles:** Roles are orchestrator-internal (brain, architect, coder, tester, reviewer, verifier). Agents are Claude Code-level — they work in your main session when Claude decides to delegate.
 
 ---
 
@@ -239,6 +310,40 @@ npx promptfoo view
 
 ---
 
+## What's In Your Project After Install
+
+```
+YOUR PROJECT/
+├── CLAUDE.md                    ← Claude reads this first (your stack, commands)
+├── .mcp.json                    ← MCP servers (web fetch + Context7 API docs)
+├── .ai/
+│   ├── config.yaml              ← Source of truth for all AI config
+│   ├── constitution.md          ← Iron Laws + quality gates (non-negotiable)
+│   ├── prompts/                 ← 12 role prompts (brain, hands, verifier, consult)
+│   ├── skills/                  ← Skill definitions (YAML, source of truth)
+│   ├── orchestration/           ← Orchestrator config, presets, routing rules
+│   ├── instincts/               ← Pattern triggers (spec-first, test-before-commit)
+│   ├── reference/               ← Methodology from top repos (superpowers, gstack, GSD)
+│   └── session/                 ← Session state, events, last-session.md
+├── .claude/
+│   ├── settings.json            ← Permissions + 24 hooks + model config
+│   ├── skills/                  ← 24 skills (SKILL.md format, Claude reads)
+│   ├── agents/                  ← 12 specialized agents
+│   └── rules/                   ← 39 language rules (TypeScript, Python, Go...)
+├── hooks/                       ← 27 bash scripts (safety, pipeline, audit)
+│   ├── pre-tool-use/            ← Block dangerous ops, scan secrets
+│   ├── post-tool-use/           ← Test reminders, TDD guard, pipeline check
+│   ├── stop/                    ← Session persist, cost tracker, governance
+│   └── run-with-flags.sh        ← Central dispatcher with profile gating
+└── scripts/
+    ├── orchestrate.sh           ← Multi-model orchestrator (L3+)
+    ├── consult-models.sh        ← Multi-perspective consultation
+    ├── sync-ai-configs.sh       ← Sync .ai/ → Claude, Cursor, Codex, Gemini, Aider
+    └── lib/                     ← Orchestrator modules (config, state, routing, race...)
+```
+
+---
+
 ## Overrides (Your Extensions)
 
 Add your own skills, hooks, or rules without forking:
@@ -272,6 +377,32 @@ For untrusted code or race mode:
 **What's isolated:** network denied (except localhost), filesystem restricted to project dir + /tmp.
 
 **Methods:** sandbox-exec (macOS, no deps) → Docker (any OS) → warn and continue.
+
+---
+
+## Quality Gates (G0-G10)
+
+Every `/commit` runs these checks. All must pass — no exceptions.
+
+| Gate | Name | What it checks | When |
+|------|------|---------------|------|
+| **G0** | Triage | No file >500 lines, string inputs have max length, no N+1 | Before any work |
+| **G1** | Spec | Feature spec exists at `docs/features/{name}.md` | New features |
+| **G2** | Plan | Plan exists with task breakdown | Tasks >1hr |
+| **G3** | Design | Responsive, accessible, loading/error states | UI changes |
+| **G4** | Code | Follows patterns, no `any` types, errors handled | Always |
+| **G5** | Types | `tsc --noEmit` passes (or equivalent) | Always |
+| **G6** | Tests | All tests pass, new code has tests | Always |
+| **G7** | Docs | README updated, inline comments for complex logic | When relevant |
+| **G8** | Security | No secrets, dependencies audited | Pre-merge |
+| **G9** | Performance | No N+1, bundle size within budget | Performance-critical |
+| **G10** | Agent Quality | CLAUDE.md ≤100 lines, skills valid, docs fresh | AI-first projects |
+
+**How they're enforced:**
+- `/commit` skill runs G5+G6 automatically (build + test commands)
+- Hooks enforce G0 (file sizes), G4 (TDD guard), G8 (secret scan) on every operation
+- Orchestrator runs G5+G6 after each task execution (test→fix loop, max 3 attempts)
+- G1-G3 enforced by `pipeline-check` hook (warns if missing spec/plan)
 
 ---
 
