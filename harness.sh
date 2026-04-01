@@ -112,7 +112,7 @@ cmd_install() {
 
   # Step 5: Copy tier files
   info "Installing tier $tier files..."
-  install_tier "$tier" "$target_dir"
+  install_tier "$tier" "$target_dir" "$profile"
 
   # Step 6: Sync to all tools
   # Backup settings.json before sync (sync may regenerate it)
@@ -131,6 +131,9 @@ cmd_install() {
   if [[ -n "$settings_pre_sync" ]]; then
     echo "$settings_pre_sync" > "$target_dir/.claude/settings.json"
   fi
+
+  # Step 6a: Apply user overrides (skills, hooks, rules on top of tier files)
+  apply_overrides "$target_dir"
 
   # Step 6b: Replace ALL {{placeholders}} in copied files
   info "Filling placeholders in all files..."
@@ -196,6 +199,7 @@ EOF
 install_tier() {
   local tier="$1"
   local target="$2"
+  local profile="${3:-auto}"
   local tier_num="${tier#L}"
 
   # L1: Quick Start — core .ai/ + sync
@@ -218,11 +222,14 @@ install_tier() {
     info "  L2: Rules, skills, hooks, quality gates..."
     # From ai-first-template
     cp_dir_safe "$AFT_DIR/.ai/rules" "$target/.ai/rules"
-    cp_dir_safe "$AFT_DIR/.ai/skills" "$target/.ai/skills"
+    copy_skills_yaml_filtered "$AFT_DIR/.ai/skills" "$target/.ai/skills" "$profile"
     cp_dir_safe "$AFT_DIR/.ai/contexts" "$target/.ai/contexts"
     cp_dir_safe "$AFT_DIR/.ai/templates" "$target/.ai/templates"
     cp_dir_safe "$AFT_DIR/.claude/rules" "$target/.claude/rules"
-    cp_dir_safe "$AFT_DIR/.claude/skills" "$target/.claude/skills"
+
+    # Profile-based skill filtering
+    # Core skills always installed; knowledge skills filtered by profile
+    copy_skills_filtered "$AFT_DIR/.claude/skills" "$target/.claude/skills" "$profile"
     cp -n "$AFT_DIR/.claude/settings.json" "$target/.claude/settings.json" 2>/dev/null || true
     cp_dir_safe "$AFT_DIR/hooks" "$target/hooks"
     cp -n "$AFT_DIR/scripts/install.sh" "$target/scripts/install.sh" 2>/dev/null || true
@@ -374,6 +381,116 @@ install_tier() {
     [[ -n "$settings_backup_l5" ]] && echo "$settings_backup_l5" > "$target/.claude/settings.json"
 
     ok "  L5 installed (ruflo swarm + our settings preserved)"
+  fi
+}
+
+# ── Helper: apply user overrides ─────────────────────────────────
+# Copies files from overrides/ on top of installed files (WITH overwrite).
+# Users drop custom skills, hooks, or rules here to extend the harness.
+apply_overrides() {
+  local target="$1"
+  local overrides_dir="$HARNESS_DIR/overrides"
+  local applied=0
+
+  for subdir in skills hooks rules; do
+    if [[ -d "$overrides_dir/$subdir" ]] && [[ -n "$(ls -A "$overrides_dir/$subdir" 2>/dev/null)" ]]; then
+      case "$subdir" in
+        skills)
+          # Copy to both .ai/skills/ and .claude/skills/
+          for skill_dir in "$overrides_dir/skills"/*/; do
+            [[ ! -d "$skill_dir" ]] && continue
+            local name
+            name=$(basename "$skill_dir")
+            mkdir -p "$target/.claude/skills/$name"
+            cp -r "$skill_dir"/* "$target/.claude/skills/$name/" 2>/dev/null || true
+            applied=$((applied + 1))
+          done
+          ;;
+        hooks)
+          cp -r "$overrides_dir/hooks/"* "$target/hooks/" 2>/dev/null || true
+          applied=$((applied + 1))
+          ;;
+        rules)
+          cp -r "$overrides_dir/rules/"* "$target/.claude/rules/" 2>/dev/null || true
+          applied=$((applied + 1))
+          ;;
+      esac
+    fi
+  done
+
+  if [[ "$applied" -gt 0 ]]; then
+    ok "  Applied $applied override(s) from overrides/"
+  fi
+}
+
+# ── Helper: profile-based YAML skill filtering (.ai/skills/) ─────
+# Filters .ai/skills/*.yaml the same way as .claude/skills/
+copy_skills_yaml_filtered() {
+  local src="$1" dst="$2" profile="$3"
+  [[ ! -d "$src" ]] && return 0
+  mkdir -p "$dst"
+
+  local core_skills="audit autoresearch chub codemap-updater commit component consult debug deploy docs gardener learn orchestrate plan pr refactor review spec test"
+  local profile_skills=""
+  case "$profile" in
+    web)       profile_skills="frontend e2e-testing" ;;
+    api)       profile_skills="api-design backend deep-research" ;;
+    data)      profile_skills="backend deep-research" ;;
+    mobile)    profile_skills="frontend e2e-testing" ;;
+    fullstack) profile_skills="api-design backend frontend e2e-testing deep-research" ;;
+    auto|*)    profile_skills="api-design backend frontend e2e-testing deep-research" ;;
+  esac
+  local all_skills="$core_skills $profile_skills"
+
+  for yaml_file in "$src"/*.yaml; do
+    [[ ! -f "$yaml_file" ]] && continue
+    local skill_name
+    skill_name=$(basename "$yaml_file" .yaml)
+    if echo " $all_skills " | grep -q " $skill_name "; then
+      cp -n "$yaml_file" "$dst/" 2>/dev/null || true
+    fi
+  done
+}
+
+# ── Helper: profile-based skill filtering ────────────────────────
+# Core workflow skills always installed. Knowledge skills filtered by profile.
+# Profile "auto" or "fullstack" = install everything.
+copy_skills_filtered() {
+  local src="$1" dst="$2" profile="$3"
+  [[ ! -d "$src" ]] && return 0
+  mkdir -p "$dst"
+
+  # Core skills — ALWAYS install (workflow pipeline)
+  local core_skills="audit autoresearch chub codemap-updater commit component consult debug deploy docs gardener learn orchestrate plan pr refactor review spec test"
+
+  # Profile-specific knowledge skills
+  local profile_skills=""
+  case "$profile" in
+    web)       profile_skills="frontend e2e-testing" ;;
+    api)       profile_skills="api-design backend deep-research" ;;
+    data)      profile_skills="backend deep-research" ;;
+    mobile)    profile_skills="frontend e2e-testing" ;;
+    fullstack) profile_skills="api-design backend frontend e2e-testing deep-research" ;;
+    auto|*)    profile_skills="api-design backend frontend e2e-testing deep-research" ;;
+  esac
+
+  local all_skills="$core_skills $profile_skills"
+  local installed=0
+
+  for skill_dir in "$src"/*/; do
+    [[ ! -d "$skill_dir" ]] && continue
+    local skill_name
+    skill_name=$(basename "$skill_dir")
+
+    # Check if skill is in allowed list
+    if echo " $all_skills " | grep -q " $skill_name "; then
+      cp_dir_safe "$skill_dir" "$dst/$skill_name"
+      installed=$((installed + 1))
+    fi
+  done
+
+  if [[ "$profile" != "auto" && "$profile" != "fullstack" ]]; then
+    info "  Skills: $installed installed (profile: $profile, skipped non-matching knowledge skills)"
   fi
 }
 

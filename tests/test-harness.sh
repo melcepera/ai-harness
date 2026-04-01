@@ -459,6 +459,67 @@ if [[ -d "$SKILLS_DIR" ]]; then
 fi
 
 # ═══════════════════════════════════════════════════════════════
+header "TEST GROUP 13: Profile-based skill filtering"
+# ═══════════════════════════════════════════════════════════════
+
+# Install with API profile
+API_DIR="$TEST_DIR/profile-api"
+mkdir -p "$API_DIR"
+"$HARNESS" install --tier L2 --profile api "$API_DIR" >/dev/null 2>&1
+
+if [[ -d "$API_DIR/.claude/skills" ]]; then
+  # Core skills should exist
+  [[ -d "$API_DIR/.claude/skills/commit" ]] \
+    && pass "profile-api: core skill /commit present" \
+    || fail "profile-api: commit" "missing"
+  [[ -d "$API_DIR/.claude/skills/test" ]] \
+    && pass "profile-api: core skill /test present" \
+    || fail "profile-api: test" "missing"
+  # API knowledge skills should exist
+  [[ -d "$API_DIR/.claude/skills/api-design" ]] \
+    && pass "profile-api: /api-design present" \
+    || fail "profile-api: api-design" "missing"
+  [[ -d "$API_DIR/.claude/skills/backend" ]] \
+    && pass "profile-api: /backend present" \
+    || fail "profile-api: backend" "missing"
+  # Frontend skill should NOT exist for API profile
+  [[ ! -d "$API_DIR/.claude/skills/frontend" ]] \
+    && pass "profile-api: /frontend correctly excluded" \
+    || fail "profile-api: frontend" "should not be installed for api profile"
+  [[ ! -d "$API_DIR/.claude/skills/e2e-testing" ]] \
+    && pass "profile-api: /e2e-testing correctly excluded" \
+    || fail "profile-api: e2e-testing" "should not be installed for api profile"
+fi
+
+# ═══════════════════════════════════════════════════════════════
+header "TEST GROUP 14: Overrides mechanism"
+# ═══════════════════════════════════════════════════════════════
+
+OVERRIDE_DIR="$TEST_DIR/override-test"
+mkdir -p "$OVERRIDE_DIR"
+
+# Create a test override skill
+HARNESS_OVERRIDES="$HOME/Downloads/ai-harness/overrides"
+mkdir -p "$HARNESS_OVERRIDES/skills/my-custom-skill"
+cat > "$HARNESS_OVERRIDES/skills/my-custom-skill/SKILL.md" << 'SKILL_EOF'
+---
+name: my-custom-skill
+description: Test override skill
+---
+# my-custom-skill
+Test skill from overrides.
+SKILL_EOF
+
+"$HARNESS" install --tier L2 "$OVERRIDE_DIR" >/dev/null 2>&1
+
+[[ -f "$OVERRIDE_DIR/.claude/skills/my-custom-skill/SKILL.md" ]] \
+  && pass "overrides: custom skill installed" \
+  || fail "overrides: custom skill" "not found after install"
+
+# Cleanup test override
+rm -rf "$HARNESS_OVERRIDES/skills/my-custom-skill"
+
+# ═══════════════════════════════════════════════════════════════
 # RESULTS
 # ═══════════════════════════════════════════════════════════════
 echo ""

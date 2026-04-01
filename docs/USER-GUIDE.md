@@ -170,6 +170,36 @@ You cannot say "tests pass" without running them **in the current message**.
 
 ---
 
+## Profile-Based Skill Filtering
+
+Install only the skills relevant to your project type:
+
+```bash
+harness install --profile api .          # Backend: commit, test, api-design, backend, deep-research
+harness install --profile web .          # Frontend: commit, test, frontend, e2e-testing, component
+harness install --profile data .         # Data science: commit, test, backend, deep-research
+harness install --profile fullstack .    # Everything (default)
+```
+
+Core workflow skills (commit, test, plan, review, debug, etc.) are **always installed**. Profile filtering only affects knowledge skills (api-design, backend, frontend, e2e-testing, deep-research).
+
+---
+
+## Custom Overrides
+
+Add your own skills, hooks, or rules without forking:
+
+```
+~/Downloads/ai-harness/overrides/
+├── skills/my-skill/SKILL.md    # Your custom skill
+├── hooks/pre-tool-use/my.sh    # Your custom hook
+└── rules/my-rules.md           # Your custom rules
+```
+
+Overrides are applied **on top** of tier files during install. See `overrides/README.md`.
+
+---
+
 ## For Existing Projects
 
 ```bash

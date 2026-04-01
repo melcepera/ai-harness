@@ -69,7 +69,32 @@ Override with flags:
 ```bash
 ./scripts/orchestrate.sh --single-agent "task"         # Force single-agent
 ./scripts/orchestrate.sh --preset inverted "task"       # Weak brain + strong hands
+./scripts/orchestrate.sh --race 3 "task"               # 3 competing solutions, pick best
 ```
+
+## Race mode (isolated competing solutions)
+
+When you're unsure which approach is best, `--race N` runs N competing solutions in **isolated git worktrees**:
+
+```bash
+./scripts/orchestrate.sh --race 3 "Refactor auth module"
+```
+
+What happens:
+1. Creates 3 git worktrees (separate copies of your repo)
+2. Runs the task in each, with different models for diversity
+3. Compares all diffs, picks the best implementation
+4. Merges winner's changes, cleans up worktrees
+
+**When to use race mode:**
+- Complex refactors where multiple approaches are viable
+- You want to compare model outputs (Opus vs Sonnet vs Haiku)
+- Baseline is low — you're not sure the first try will work
+
+**When NOT to use (auto-declined):**
+- Sequential tasks (decomposability ≤ 2) — errors amplify 17.2x
+- Too many files (>15 tools) — overhead per racer too high
+- Budget exceeded — each racer costs extra tokens
 
 ## Orchestrator roles (automatic)
 
