@@ -10,11 +10,11 @@ YOUR PROJECT after "harness install ."
 ├── .claude/skills/        ← 19 CORE SKILLS (only source: ai-first-template)
 │                            These are what you invoke: /commit, /test, /plan, etc.
 │
-├── .claude/rules/         ← LANGUAGE RULES (source: ECC)
-│                            TypeScript, Python, Go, etc. coding standards
+├── .claude/rules/         ← LANGUAGE RULES (source: ECC, 39 rules, 8 languages)
+│                            TypeScript, Python, Go, Kotlin, Swift, PHP + common
 │
-├── .claude/agents/        ← AGENTS (source: ECC)
-│                            code-reviewer, security-reviewer, etc.
+├── .claude/agents/        ← AGENTS (source: ai-first-template, 12 agents)
+│                            code-reviewer, security-reviewer, tdd-guide, etc.
 │
 ├── .claude/settings.json  ← SETTINGS (source: our template)
 │                            19 hooks, permissions, deny rules
@@ -39,8 +39,8 @@ YOUR PROJECT after "harness install ."
 
 | Repo | What it provides | Where files go |
 |------|-----------------|---------------|
-| **ai-first-template** | Structure, hooks, 19 skills, orchestrator, sync | `.ai/`, `.claude/skills/`, `hooks/`, `scripts/` |
-| **everything-claude-code** (116K stars) | Language rules, 32 agents, 60 commands | `.claude/rules/`, `.claude/agents/` |
+| **ai-first-template** | Structure, 24 hooks, 24 skills, 12 agents, orchestrator, sync | `.ai/`, `.claude/skills/`, `.claude/agents/`, `hooks/`, `scripts/` |
+| **everything-claude-code** (116K stars) | 39 language rules (8 langs), 3 commands, guardrails | `.claude/rules/`, `.claude/commands/` |
 | **ruflo** (L5 only) | Swarm agents/commands (experimental) | `.claude/agents/`, `.claude/commands/` |
 
 ### Reference sources (methodology docs, Claude reads them for context)
@@ -71,12 +71,12 @@ YOUR PROJECT after "harness install ."
 
 These repos each define their OWN /review, /test, /plan skills. If we installed them as skills, you'd have 3 competing /review commands and no way to know which runs.
 
-Instead, they live in `.ai/reference/`. Claude can read them for methodology (how to write plans, how to do TDD) but you always invoke OUR 19 skills. No conflicts.
+Instead, they live in `.ai/reference/`. Claude reads them for methodology (how to write plans, how to do TDD) but you invoke our 24 core skills. No conflicts.
 
 ## No conflicts guaranteed
 
 - **Skills:** Only 19 core skills in `.claude/skills/`. No duplicates.
-- **Hooks:** 26 bash hooks (25 original + TDD Guard), all wired in settings.json. No dead code.
+- **Hooks:** 27 bash scripts, 24 wired in settings.json across 6 event types. No dead code.
 - **Settings:** Protected from ECC installer and sync overwrite.
 - **Reference:** In `.ai/reference/`, never touched by sync.
 - **Agents:** All have `memory: project` for persistent knowledge across sessions.

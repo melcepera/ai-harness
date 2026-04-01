@@ -23,8 +23,8 @@ YOUR PROJECT/
 │   ├── constitution.md    ← Iron Laws + quality gates (non-negotiable)
 │   └── reference/         ← Best practices from top repos (Claude reads for context)
 ├── .claude/
-│   ├── settings.json      ← 26 hooks auto-protecting you
-│   ├── skills/            ← 19 slash commands (/commit, /test, /plan, etc.)
+│   ├── settings.json      ← 24 hooks auto-protecting you
+│   ├── skills/            ← 24 slash commands (/commit, /test, /plan, etc.)
 │   └── agents/            ← 12 specialized agents with persistent memory
 └── hooks/                 ← Safety automation (runs on every operation)
 ```

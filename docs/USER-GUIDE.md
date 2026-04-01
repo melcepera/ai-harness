@@ -19,7 +19,7 @@ That's it. Your project now has:
 - **constitution.md** — non-negotiable principles (Iron Laws, quality gates)
 - **settings.json** — permissions, hooks, safety rules
 - **.mcp.json** — MCP servers: web fetching + Context7 (live API docs, prevents hallucinated APIs)
-- **Skills** — `/commit`, `/test`, `/plan`, `/review`, and 17 more
+- **Skills** — `/commit`, `/test`, `/plan`, `/review`, and 15 more (19 total)
 - **Hooks** — auto-protection against dangerous operations
 - **Rules** — language-specific coding standards
 - **Sync** — configs for Claude Code, Cursor, Codex, Gemini, Aider
@@ -42,8 +42,8 @@ harness install .    # L2 is default
 ```
 - Everything in L1
 - Full settings.json with permissions
-- Language-specific rules (TypeScript, Python, etc.)
-- 21+ skills (`/commit`, `/test`, `/plan`, etc.)
+- 39 language-specific rules (TypeScript, Python, Go, Kotlin, Swift, PHP + common)
+- 24 skills (`/commit`, `/test`, `/plan`, etc.)
 - Safety hooks (block dangerous ops, config protection)
 - .mcp.json for web fetching
 
@@ -63,7 +63,7 @@ For teams and large projects.
 harness install --tier L4 .
 ```
 - Everything in L3
-- 32 specialized agents (code-reviewer, security-reviewer, etc.)
+- 12 specialized agents (code-reviewer, security-reviewer, tdd-guide, etc.)
 - CI/CD workflows
 - Linters, design docs, runbooks
 
@@ -261,7 +261,7 @@ Not every task needs a full spec→plan→implement cycle:
 
 This harness combines the best from:
 - **ai-first-template** — orchestrator, .ai/ sync, quality gates
-- **everything-claude-code** (116K stars) — 135 skills, 32 agents, 14 languages
+- **everything-claude-code** (116K stars) — 39 language rules, 3 commands, guardrails
 - **superpowers** (127K stars) — Iron Laws, TDD, writing-plans
 - **shanraisshan/best-practice** — settings, hooks, MCP, tips
 - Ideas from: Spec Kit, gstack, Get Shit Done, BMAD, OpenSpec

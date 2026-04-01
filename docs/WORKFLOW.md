@@ -44,13 +44,31 @@ Step 3: PLAN (how to build it?)
 
 Step 4: BUILD (orchestrator does the work) [L3+]
   ./scripts/orchestrate.sh --preset balanced "Implement real-time notifications"
-  → Brain (Opus) decomposes into tasks
-  → Hands (Sonnet) execute — architect, coder, tester, reviewer roles auto-assigned
+  → Brain assesses complexity (decomposability, tool count)
+  → Auto-routes: single-agent for sequential tasks, multi-agent for parallel
+  → Hands execute — architect, coder, tester, reviewer roles auto-assigned
   → Verifier checks each task
   → You review results
 
 Step 5: SHIP
   /review → /commit → /pr
+```
+
+## Architecture routing (automatic, based on Google/MIT research)
+
+The orchestrator auto-selects the best approach based on task properties:
+
+| Task property | Architecture chosen | Why |
+|--------------|-------------------|-----|
+| Sequential (each step depends on previous) | **Single-agent** | Multi-agent degrades up to -70% |
+| Parallel-decomposable (independent domains) | **Centralized MAS** | Up to +80.8% improvement |
+| >12 files + low decomposability | **Single-agent** | Overhead 6x worse |
+| Complex implementation tasks | **Inverted** (Sonnet plans, Opus codes) | +31% per research |
+
+Override with flags:
+```bash
+./scripts/orchestrate.sh --single-agent "task"         # Force single-agent
+./scripts/orchestrate.sh --preset inverted "task"       # Weak brain + strong hands
 ```
 
 ## Orchestrator roles (automatic)
@@ -84,15 +102,36 @@ You don't choose roles — the orchestrator routes automatically by keywords in 
 
 These run automatically on every operation — you don't need to think about them:
 
+**Safety (block dangerous actions):**
+
 | Hook | What it prevents |
 |------|-----------------|
 | block-dangerous-ops | `rm -rf`, `git push --force`, etc. |
 | secret-protection | Secrets in code or commits |
+| security-scan | eval(), innerHTML, SQL injection patterns |
 | config-protection | Linter/formatter config weakening |
+| block-no-verify | `--no-verify` on git commands |
+| unicode-detect | Invisible unicode characters in code |
+
+**Pipeline enforcement (keep you on track):**
+
+| Hook | What it does |
+|------|-------------|
+| pipeline-check | Warns if >5 files changed without /plan, or >4 new files without /spec |
+| scale-adaptive | Suggests right workflow by task size (bug fix vs feature vs large) |
+| tdd-guard | Warns if source file has no corresponding test |
 | test-tamper-detect | `it.skip`, `.only` in test files |
-| test-reminder | Reminds to test after code changes |
+| test-reminder | Reminds to run tests after code changes |
 | suggest-compact | Suggests `/compact` at 50% context |
-| tdd-guard | Warns if source file has no corresponding test (strict profile) |
+
+**Audit (track what happened):**
+
+| Hook | What it does |
+|------|-------------|
+| observe | Logs tool usage to .ai/observations.jsonl |
+| governance-capture | Audit trail for security events |
+| session-persist | Saves session summary for next session |
+| cost-tracker | Tracks token usage and costs |
 
 ## Scale-adaptive planning
 

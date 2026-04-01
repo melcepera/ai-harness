@@ -7,8 +7,8 @@ Combines 7 upstream repos into a unified installer. No conflicts, no dead code.
 ### Active sources (files installed)
 | Source | Stars | What you get |
 |--------|-------|-------------|
-| **ai-first-template** (ours) | — | 19 skills, orchestrator, 25 hooks, sync to 5 tools |
-| **everything-claude-code** | 116K | Language rules, 32 agents, 60 commands |
+| **ai-first-template** (ours) | — | 24 skills, 12 agents, orchestrator, 24 hooks, sync to 5 tools |
+| **everything-claude-code** | 116K | 39 language rules (8 langs), 3 commands, guardrails |
 | **ruflo** | — | Swarm agents (L5 only, experimental) |
 
 ### Reference sources (methodology, Claude reads for context)
@@ -30,7 +30,7 @@ cd ~/my-project
 harness install .
 ```
 
-**What you get:** CLAUDE.md (filled, no placeholders), constitution.md (Iron Laws + quality gates), settings.json (permissions + hooks), .mcp.json (fetch + Context7 for API docs), skills, rules, hooks — synced to Claude, Cursor, Codex, Gemini, Aider.
+**What you get:** CLAUDE.md (filled, no placeholders), constitution.md (Iron Laws + quality gates), settings.json (permissions + 24 hooks), .mcp.json (fetch + Context7 for API docs), 24 skills, 39 language rules, 12 agents — synced to Claude, Cursor, Codex, Gemini, Aider.
 
 ## Tiers
 
@@ -71,7 +71,7 @@ ai-harness/
 │   └── mcp.json.tmpl       # → .mcp.json
 ├── upstream/               # Git submodules (7 repos)
 │   ├── ai-first-template/  # Active: structure, skills, hooks, orchestrator
-│   ├── everything-claude-code/  # Active: language rules, agents (116K stars)
+│   ├── everything-claude-code/  # Active: 39 language rules, 3 commands (116K stars)
 │   ├── ruflo/              # Active: swarm agents (L5 only)
 │   ├── superpowers/        # Reference: TDD, writing-plans (127K stars)
 │   ├── get-shit-done/      # Reference: wave execution (44K stars)
@@ -92,18 +92,18 @@ ai-harness/
 Each repo provides **different things at different layers**:
 
 ```
-.claude/skills/    ← ONLY from ai-first-template (19 skills, no duplicates)
-.claude/rules/     ← ONLY from ECC (language-specific)
-.claude/agents/    ← ONLY from ECC (32 agents)
+.claude/skills/    ← ONLY from ai-first-template (24 skills, no duplicates)
+.claude/rules/     ← ONLY from ECC (39 language rules, 8 languages)
+.claude/agents/    ← ONLY from ai-first-template (12 agents)
 .claude/settings/  ← ONLY from our template (protected from overwrites)
 .ai/reference/     ← superpowers + gstack + GSD (methodology, read-only)
 hooks/             ← ONLY from ai-first-template (25 bash hooks)
 ```
 
-**Key design:** superpowers, gstack, and GSD are installed as **reference material** in `.ai/reference/`, not as competing skills. Claude reads them for methodology (how to do TDD, how to write plans) but you always invoke our 19 core skills. Zero conflicts.
+**Key design:** superpowers, gstack, and GSD are installed as **reference material** in `.ai/reference/`, not as competing skills. Claude reads them for methodology (how to do TDD, how to write plans) but you always invoke our 24 skills (19 workflow + 5 knowledge). Zero conflicts.
 
 Install uses **no-clobber** (`cp -n`) — your existing files are never overwritten.
-Settings.json is **protected** — backed up before ECC installer and sync, restored after.
+Settings.json is **protected** — backed up before sync, restored after.
 
 ## Install Flow
 
